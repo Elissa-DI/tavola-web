@@ -1,0 +1,70 @@
+import { Link } from '@tanstack/react-router'
+import { KeyRound, LogOut } from 'lucide-react'
+
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
+  usePlatformAdmin,
+  usePlatformSignOut,
+} from '@/features/platform/hooks/use-platform-auth'
+
+export function AdminAccountMenu() {
+  const admin = usePlatformAdmin()
+  const signOut = usePlatformSignOut()
+
+  const name = admin?.name || admin?.email || 'Platform admin'
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toUpperCase())
+    .join('')
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="h-9 gap-2 px-2" aria-label="Account menu">
+          <Avatar className="h-7 w-7">
+            <AvatarFallback className="bg-primary/10 text-xs font-medium text-primary">
+              {initials}
+            </AvatarFallback>
+          </Avatar>
+          <span className="hidden max-w-40 truncate text-sm font-medium sm:block">
+            {name}
+          </span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel className="flex flex-col">
+          <span className="truncate">{name}</span>
+          {admin?.email && admin.email !== name && (
+            <span className="truncate text-xs font-normal text-muted-foreground">
+              {admin.email}
+            </span>
+          )}
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/admin/change-password">
+            <KeyRound className="h-4 w-4" /> Change password
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          className="text-destructive focus:text-destructive"
+          disabled={signOut.isPending}
+          onSelect={() => signOut.mutate()}
+        >
+          <LogOut className="h-4 w-4" /> Sign out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

@@ -1,0 +1,130 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Tavola brand tokens.
+ * Primary  = Emerald Ink  #064E3B  ≈ hsl(164 86% 16%)
+ * Accent   = Champagne    #F8E7C9  ≈ hsl(38 77% 88%)
+ * All component colors reference these CSS vars via Tailwind tokens — never
+ * hardcode a hex in a component.
+ */
+@layer base {
+  :root {
+    --background: 40 30% 99%;
+    --foreground: 164 30% 10%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 164 30% 10%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 164 30% 10%;
+
+    --primary: 164 86% 16%;
+    --primary-foreground: 38 77% 95%;
+
+    --secondary: 40 40% 96%;
+    --secondary-foreground: 164 40% 14%;
+
+    --muted: 40 20% 95%;
+    --muted-foreground: 164 8% 42%;
+
+    --accent: 38 77% 90%;
+    --accent-foreground: 164 60% 14%;
+
+    --champagne: 38 77% 88%;
+    --champagne-foreground: 164 60% 14%;
+
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 40 18% 88%;
+    --input: 40 18% 88%;
+    --ring: 164 86% 20%;
+
+    /* Chart series. Lighter than --primary so bars read against the card. */
+    --chart-1: 164 84% 26%;
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 164 30% 15%;
+    --sidebar-primary: 164 86% 16%;
+    --sidebar-primary-foreground: 38 77% 95%;
+    --sidebar-accent: 40 30% 95%;
+    --sidebar-accent-foreground: 164 40% 14%;
+    --sidebar-border: 40 20% 90%;
+    --sidebar-ring: 164 86% 20%;
+  }
+
+  .dark {
+    --background: 164 30% 6%;
+    --foreground: 40 30% 92%;
+
+    --card: 164 28% 8%;
+    --card-foreground: 40 30% 92%;
+
+    --popover: 164 28% 8%;
+    --popover-foreground: 40 30% 92%;
+
+    --primary: 160 55% 42%;
+    --primary-foreground: 164 40% 8%;
+
+    --secondary: 164 20% 16%;
+    --secondary-foreground: 40 30% 90%;
+
+    --muted: 164 18% 15%;
+    --muted-foreground: 40 15% 65%;
+
+    --accent: 164 25% 18%;
+    --accent-foreground: 40 40% 90%;
+
+    --champagne: 38 60% 75%;
+    --champagne-foreground: 164 40% 10%;
+
+    --destructive: 0 62% 45%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 164 20% 18%;
+    --input: 164 20% 20%;
+    --ring: 160 55% 45%;
+    --chart-1: 160 55% 42%;
+
+    --sidebar-background: 164 32% 7%;
+    --sidebar-foreground: 40 25% 85%;
+    --sidebar-primary: 160 55% 45%;
+    --sidebar-primary-foreground: 164 40% 8%;
+    --sidebar-accent: 164 22% 14%;
+    --sidebar-accent-foreground: 40 30% 88%;
+    --sidebar-border: 164 20% 16%;
+    --sidebar-ring: 160 55% 45%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: 'rlig' 1, 'calt' 1;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-stable {
+    scrollbar-gutter: stable;
+  }
+}
