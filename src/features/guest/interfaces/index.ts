@@ -4,6 +4,7 @@
  */
 import type { MenuItem } from '@/features/menu/interfaces'
 import type { CreateOrderPayload, ServeTiming } from '@/features/orders/interfaces'
+import type { PayTiming } from '@/features/venue-settings'
 
 export type { MenuModifierGroup as GuestModifierGroup } from '@/features/menu/interfaces'
 
@@ -34,6 +35,7 @@ export interface GuestMenuCategory {
 /** GET /public/venues/:slug/menu */
 export interface GuestMenu {
   venue_name: string
+  pay_timing: PayTiming
   categories: GuestMenuCategory[]
 }
 
@@ -109,5 +111,7 @@ export interface TrackedOrder {
   drinks_timing: ServeTiming
   placed_at: string
   parts: TrackedPart[]
+  /** Nothing is prepared until the guest has paid. */
+  awaiting_payment: boolean
   mobile_link: string
 }

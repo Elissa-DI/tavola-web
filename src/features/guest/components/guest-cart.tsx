@@ -27,6 +27,7 @@ import {
   guestCheckoutSchema,
   type GuestCheckoutValues,
 } from '@/features/orders/schemas/order.schema'
+import type { PayTiming } from '@/features/venue-settings'
 import { getApiErrorMessage, statusOf } from '@/lib/api-error'
 import { queryKeys } from '@/lib/query-keys'
 import { cn } from '@/lib/utils'
@@ -68,10 +69,18 @@ export function CartButton({ cart, currency, onOpen }: { cart: Cart; currency: s
   )
 }
 
+/** Said before the guest sends anything. */
+const PAY_NOTE: Record<PayTiming, string> = {
+  first: 'You pay a member of staff first, then we prepare it.',
+  after: 'You pay at the end.',
+  any: 'You can pay a member of staff whenever you like.',
+}
+
 interface GuestCartProps {
   slug: string
   code: string
   place: string
+  payTiming: PayTiming
   cart: Cart
   currency: string
   onChooseAgain: (line: CartLine) => void
@@ -80,7 +89,7 @@ interface GuestCartProps {
 }
 
 /** The dishes picked, who they are for, and the button that sends them. */
-export function GuestCart({ slug, code, place, cart, currency, onChooseAgain, keyFor }: GuestCartProps) {
+export function GuestCart({ slug, code, place, payTiming, cart, currency, onChooseAgain, keyFor }: GuestCartProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const placeOrder = usePlaceGuestOrder(slug, code)
@@ -141,7 +150,7 @@ export function GuestCart({ slug, code, place, cart, currency, onChooseAgain, ke
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6 pt-6">
           <SheetTitle className="pr-12 text-2xl font-medium">Your order</SheetTitle>
           <SheetDescription className="mt-1 text-base">
-            We bring it to {place}. You pay at the end, as usual.
+            We bring it to {place}. {PAY_NOTE[payTiming]}
           </SheetDescription>
           <CartLines cart={cart} currency={currency} noteMax={200} onChooseAgain={onChooseAgain} />
 

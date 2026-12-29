@@ -24,7 +24,7 @@ export const checkoutSchema = z
     guest_phone: phoneSchema,
     notes: z.string().trim().max(1000),
     drinks_timing: drinksTiming,
-    /** The kitchen and bar only get the order once it is paid. */
+    /** Counts only where the venue lets guests decide when they pay. */
     pay_first: z.boolean(),
   })
   .refine((v) => v.type !== 'dine_in' || v.table_id.length > 0, {

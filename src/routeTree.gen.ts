@@ -34,6 +34,7 @@ import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authen
 import { Route as AuthenticatedStationsRouteImport } from './routes/_authenticated/stations'
 import { Route as AuthenticatedSubscriptionRouteImport } from './routes/_authenticated/subscription'
 import { Route as AuthenticatedTablesRouteImport } from './routes/_authenticated/tables'
+import { Route as AuthenticatedVenueSettingsRouteImport } from './routes/_authenticated/venue-settings'
 import { Route as AdminConsoleRouteImport } from './routes/admin/_console'
 import { Route as AdminChangePasswordRouteImport } from './routes/admin/change-password'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
@@ -202,6 +203,12 @@ const AuthenticatedTablesRoute = AuthenticatedTablesRouteImport.update({
   path: '/tables',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedVenueSettingsRoute =
+  AuthenticatedVenueSettingsRouteImport.update({
+    id: '/venue-settings',
+    path: '/venue-settings',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AdminConsoleRoute = AdminConsoleRouteImport.update({
   id: '/_console',
   getParentRoute: () => AdminRoute,
@@ -444,6 +451,7 @@ export interface FileRoutesByFullPath {
   '/stations': typeof AuthenticatedStationsRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
   '/tables': typeof AuthenticatedTablesRoute
+  '/venue-settings': typeof AuthenticatedVenueSettingsRoute
   '/admin/change-password': typeof AdminChangePasswordRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/set-password': typeof AdminSetPasswordRoute
@@ -509,6 +517,7 @@ export interface FileRoutesByTo {
   '/stations': typeof AuthenticatedStationsRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
   '/tables': typeof AuthenticatedTablesRoute
+  '/venue-settings': typeof AuthenticatedVenueSettingsRoute
   '/admin/change-password': typeof AdminChangePasswordRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/set-password': typeof AdminSetPasswordRoute
@@ -575,6 +584,7 @@ export interface FileRoutesById {
   '/_authenticated/stations': typeof AuthenticatedStationsRoute
   '/_authenticated/subscription': typeof AuthenticatedSubscriptionRoute
   '/_authenticated/tables': typeof AuthenticatedTablesRoute
+  '/_authenticated/venue-settings': typeof AuthenticatedVenueSettingsRoute
   '/admin/_console': typeof AdminConsoleRouteWithChildren
   '/admin/change-password': typeof AdminChangePasswordRoute
   '/admin/login': typeof AdminLoginRoute
@@ -643,6 +653,7 @@ export interface FileRouteTypes {
     | '/stations'
     | '/subscription'
     | '/tables'
+    | '/venue-settings'
     | '/admin/change-password'
     | '/admin/login'
     | '/admin/set-password'
@@ -708,6 +719,7 @@ export interface FileRouteTypes {
     | '/stations'
     | '/subscription'
     | '/tables'
+    | '/venue-settings'
     | '/admin/change-password'
     | '/admin/login'
     | '/admin/set-password'
@@ -773,6 +785,7 @@ export interface FileRouteTypes {
     | '/_authenticated/stations'
     | '/_authenticated/subscription'
     | '/_authenticated/tables'
+    | '/_authenticated/venue-settings'
     | '/admin/_console'
     | '/admin/change-password'
     | '/admin/login'
@@ -1011,6 +1024,13 @@ declare module '@tanstack/react-router' {
       path: '/tables'
       fullPath: '/tables'
       preLoaderRoute: typeof AuthenticatedTablesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/venue-settings': {
+      id: '/_authenticated/venue-settings'
+      path: '/venue-settings'
+      fullPath: '/venue-settings'
+      preLoaderRoute: typeof AuthenticatedVenueSettingsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/admin/_console': {
@@ -1307,6 +1327,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedStationsRoute: typeof AuthenticatedStationsRoute
   AuthenticatedSubscriptionRoute: typeof AuthenticatedSubscriptionRoute
   AuthenticatedTablesRoute: typeof AuthenticatedTablesRoute
+  AuthenticatedVenueSettingsRoute: typeof AuthenticatedVenueSettingsRoute
   AuthenticatedInvoicesInvoiceIdRoute: typeof AuthenticatedInvoicesInvoiceIdRoute
   AuthenticatedMenuNewRoute: typeof AuthenticatedMenuNewRoute
   AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
@@ -1337,6 +1358,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedStationsRoute: AuthenticatedStationsRoute,
   AuthenticatedSubscriptionRoute: AuthenticatedSubscriptionRoute,
   AuthenticatedTablesRoute: AuthenticatedTablesRoute,
+  AuthenticatedVenueSettingsRoute: AuthenticatedVenueSettingsRoute,
   AuthenticatedInvoicesInvoiceIdRoute: AuthenticatedInvoicesInvoiceIdRoute,
   AuthenticatedMenuNewRoute: AuthenticatedMenuNewRoute,
   AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,

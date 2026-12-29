@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { BookOpen, Plus, RefreshCw, SearchX, WifiOff } from 'lucide-react'
+import { BookOpen, Plus, RefreshCw, SearchX, Wallet, WifiOff } from 'lucide-react'
 
 import { Seo } from '@/components/seo'
 import { Button } from '@/components/ui/button'
@@ -13,7 +13,7 @@ import { useTrackedOrder } from '../hooks/use-guest'
 import type { TrackedOrder, TrackedPart } from '../interfaces'
 import { GUTTER, SAFE_BOTTOM } from '../lib/layout'
 import { readMyOrders } from '../lib/my-orders'
-import { headline, isFinished, TRACK_META, TRACK_STEPS } from '../lib/tracking'
+import { footnote, headline, TRACK_META, TRACK_STEPS } from '../lib/tracking'
 
 const ACTION = 'h-12 rounded-full px-6 text-base'
 
@@ -82,7 +82,7 @@ function Part({ part, currency }: { part: TrackedPart; currency: string }) {
 
 function Tracking({ slug, order, stale }: { slug: string; order: TrackedOrder; stale: boolean }) {
   const now = headline(order)
-  const Icon = TRACK_META[now.status].icon
+  const Icon = order.awaiting_payment ? Wallet : TRACK_META[now.status].icon
   const cancelled = now.status === 'cancelled'
   // Only the phone that ordered knows the table's code.
   const table = readMyOrders(slug).find((o) => o.token === order.token)?.table
@@ -92,7 +92,7 @@ function Tracking({ slug, order, stale }: { slug: string; order: TrackedOrder; s
       <header className="py-6 text-center">
         <p className="font-display text-lg text-muted-foreground">{order.venue_name}</p>
         <span
-          key={now.status}
+          key={now.title}
           className={cn(
             'mx-auto mt-6 flex size-24 items-center justify-center rounded-full motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:duration-500',
             cancelled ? 'bg-muted text-muted-foreground' : 'bg-primary text-primary-foreground',
@@ -126,9 +126,7 @@ function Tracking({ slug, order, stale }: { slug: string; order: TrackedOrder; s
       <p className="mt-2 px-1 text-sm text-muted-foreground">
         {stale
           ? 'We lost the connection. This page catches up by itself.'
-          : isFinished(order)
-            ? 'You pay with a member of staff, as usual.'
-            : 'This page updates by itself. Keep it open or come back any time.'}
+          : footnote(order)}
       </p>
 
       <div className="mt-8">

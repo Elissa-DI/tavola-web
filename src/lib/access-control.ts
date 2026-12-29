@@ -71,6 +71,7 @@ export const SECTION_PERMISSIONS: SectionPermissionRule[] = [
   { prefix: '/loyalty', anyOf: ['loyalty.view', 'loyalty.configure'] },
   { prefix: '/staff', anyOf: ['users.view', 'users.manage', 'roles.view', 'roles.manage'] },
   { prefix: '/shifts', anyOf: ['shifts.view', 'shifts.manage'] },
+  { prefix: '/venue-settings', anyOf: ['venue.view', 'venue.payment_timing'] },
   { prefix: '/subscription', anyOf: ['venue.view', 'venue.manage_modules'] },
   { prefix: '/reports', anyOf: ['reports.view'] },
   { prefix: '/audits', anyOf: ['audit.view'] },

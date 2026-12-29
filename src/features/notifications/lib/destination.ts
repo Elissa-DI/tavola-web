@@ -3,7 +3,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { orderService } from '@/features/orders/api/order.service'
 import type { Order } from '@/features/orders/interfaces'
 import { placeOf, tableTitle } from '@/features/orders/lib/format'
-import { isUndelivered } from '@/features/orders/lib/status'
+import { awaitsPayment, isUndelivered } from '@/features/orders/lib/status'
 import type { NotificationItem } from '@/features/notifications/interfaces'
 import { statusOf } from '@/lib/api-error'
 import { queryKeys } from '@/lib/query-keys'
@@ -21,10 +21,15 @@ const orderIdOf = (item: NotificationItem) =>
   text(item.metadata?.order_id) ?? item.web_link?.match(/^\/orders\/([0-9a-f-]{36})/)?.[1]
 
 /** Why an order needs nobody any more, or undefined while it does. */
-function overBecause(order: Order): Destination['notice'] {
+function overBecause(order: Order, kind?: string): Destination['notice'] {
   const place = placeOf(order)
   if (order.status === 'cancelled') {
     return { title: 'This order was cancelled', description: `Nothing to do for ${place}.` }
+  }
+  if (kind === 'payment_due') {
+    return awaitsPayment(order)
+      ? undefined
+      : { title: 'Already taken care of', description: `${place} no longer waits for payment.` }
   }
   const tickets = order.tickets ?? []
   if (tickets.length > 0 && !tickets.some(isUndelivered)) {
@@ -103,7 +108,7 @@ export async function destinationOf(
     if (!orderId) return plain
     if (item.web_link.startsWith('/board')) return await boardDestination(client, orderId)
     if (item.web_link.startsWith('/orders')) {
-      return { ...plain, notice: overBecause(await fetchOrder(client, orderId)) }
+      return { ...plain, notice: overBecause(await fetchOrder(client, orderId), item.kind) }
     }
   } catch (err) {
     if (statusOf(err) === 404) {

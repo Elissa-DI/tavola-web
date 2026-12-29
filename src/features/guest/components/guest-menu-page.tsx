@@ -163,6 +163,7 @@ export function GuestMenuPage({ slug, code }: GuestMenuPageProps) {
               slug={slug}
               code={code}
               place={tableName(table)}
+              payTiming={menu?.pay_timing ?? 'first'}
               cart={cart}
               currency={currency}
               onChooseAgain={chooseAgain}

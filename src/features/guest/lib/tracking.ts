@@ -38,6 +38,13 @@ export function headline(order: TrackedOrder): { status: TrackedStatus; title: s
       text: 'If you did not expect this, please ask a member of staff.',
     }
   }
+  if (order.awaiting_payment) {
+    return {
+      status: 'received',
+      title: 'Please pay first',
+      text: 'Pay a member of staff, and we start on your order right away.',
+    }
+  }
   if (live.every((p) => p.status === 'served')) {
     return { status: 'served', title: 'Enjoy', text: 'Everything has been brought to you.' }
   }
@@ -51,4 +58,12 @@ export function headline(order: TrackedOrder): { status: TrackedStatus; title: s
     return { status: 'preparing', title: 'Being prepared', text: 'We are working on your order.' }
   }
   return { status: 'received', title: 'We have your order', text: 'It will be started shortly.' }
+}
+
+/** The small print under the total: what is left for the guest to do. */
+export function footnote(order: TrackedOrder): string {
+  if (order.status === 'completed') return 'Everything is paid. Thank you.'
+  if (order.status === 'cancelled') return 'There is nothing to pay for this order.'
+  if (isFinished(order)) return 'You pay with a member of staff.'
+  return 'This page updates by itself. Keep it open or come back any time.'
 }

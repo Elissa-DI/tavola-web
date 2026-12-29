@@ -20,6 +20,7 @@ import {
   PayInvoiceDialog,
 } from '@/features/invoices/components/invoice-action-dialogs'
 import { useInvoice } from '@/features/invoices/hooks/use-invoices'
+import { type PayTiming, useVenueSettings } from '@/features/venue-settings'
 import { hasPermission } from '@/lib/access-control'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/utils'
@@ -59,7 +60,7 @@ function stepsOf(order: Order): Step[] {
 }
 
 /** One sentence: what is going on, and what the person looking has to do. */
-function adviceFor(order: Order, canBill: boolean): { title: string; text: string } {
+function adviceFor(order: Order, canBill: boolean, rule?: PayTiming): { title: string; text: string } {
   const place = placeOf(order)
   const money = canBill ? '' : ' A cashier or manager does this.'
   const billed = order.bill?.status === 'open' || order.bill?.status === 'draft'
@@ -86,7 +87,9 @@ function adviceFor(order: Order, canBill: boolean): { title: string; text: strin
     title: order.status === 'ready' ? 'On its way to the guest' : 'Being prepared',
     text: order.bill?.status === 'paid'
       ? 'It is already paid. Once it is served, the order closes by itself.'
-      : 'Nothing to do yet. The bill comes after it is served.',
+      : rule === 'any'
+        ? `The guest can pay now, or any time until they leave.${money}`
+        : 'Nothing to do yet. The bill comes after it is served.',
   }
 }
 
@@ -95,7 +98,12 @@ export function OrderNextSteps({ order }: { order: Order }) {
   const perms = usePermissions()
   const canBill = hasPermission(perms, 'invoices.manage')
   const canSeeBill = hasPermission(perms, 'invoices.view')
-  const canRelease = hasPermission(perms, 'orders.create')
+  const rule = useVenueSettings().data?.pay_timing
+  // Where paying first is the rule, a manager makes the exception.
+  const canRelease = hasPermission(
+    perms,
+    rule === 'any' || rule === 'after' ? 'orders.create' : 'stations.manage',
+  )
   const confirm = useConfirm()
   const release = useReleaseOrder()
   const [billing, setBilling] = useState(false)
@@ -108,7 +116,7 @@ export function OrderNextSteps({ order }: { order: Order }) {
 
   const steps = stepsOf(order)
   const next = steps.findIndex((s) => !s.done)
-  const { title, text } = adviceFor(order, canBill)
+  const { title, text } = adviceFor(order, canBill, rule)
   const waiting = awaitsPayment(order)
   const due = waiting || order.status === 'served'
 

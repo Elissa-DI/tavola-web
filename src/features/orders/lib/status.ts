@@ -113,10 +113,10 @@ export const ORDER_TYPE_META: Record<
   remote: { label: 'Coming later', icon: PackageCheck },
 }
 
-/** When the guest pays. */
+/** Asked with each order where the venue lets guests decide when they pay. */
 export const PAY_OPTIONS: { value: 'after' | 'first'; label: string; hint: string; icon: LucideIcon }[] = [
-  { value: 'after', label: 'At the end', hint: 'Prepared right away', icon: Utensils },
-  { value: 'first', label: 'Pay first', hint: 'Prepared once paid', icon: Wallet },
+  { value: 'after', label: 'Later', hint: 'Prepared now, paid any time', icon: Utensils },
+  { value: 'first', label: 'Now', hint: 'Prepared once paid', icon: Wallet },
 ]
 
 /** "Drinks now, or with the food?" */

@@ -52,11 +52,10 @@ import {
   PromotionFormDialog,
 } from '@/features/loyalty/components/loyalty-dialogs'
 import { GuestDetailSheet } from '@/features/loyalty/components/guest-detail-sheet'
-import {
-  useSubscription,
-  useToggleFeature,
-} from '@/features/subscription/hooks/use-subscription'
+import { useLoyaltySwitch } from '@/features/loyalty/hooks/use-loyalty-switch'
+import { useSubscription } from '@/features/subscription/hooks/use-subscription'
 import { LoyaltySettingsForm } from '@/features/loyalty/components/loyalty-settings'
+import { LoyaltySwitchCard } from '@/features/loyalty/components/loyalty-switch-card'
 import type {
   Guest,
   LoyaltyProgram,
@@ -79,18 +78,8 @@ export function LoyaltyScreen() {
   const turnedOff =
     !notInPlan &&
     subscriptionQuery.data?.features.find((f) => f.key === 'loyalty')?.enabled === false
-  const canTurnOn = hasPermission(perms, 'venue.manage_modules')
-  const toggleFeature = useToggleFeature()
+  const { canSwitch: canTurnOn, change: switchLoyalty, pending: switching } = useLoyaltySwitch()
   const gated = notInPlan || turnedOff
-
-  const turnOn = () =>
-    toggleFeature.mutate(
-      { feature: 'loyalty', enabled: true },
-      {
-        onSuccess: () => toast.success('Loyalty is on'),
-        onError: (err) => toast.error(getApiErrorMessage(err, 'Could not turn on loyalty')),
-      },
-    )
 
   const promotionsQuery = usePromotions(!gated)
   const guestsQuery = useGuests(undefined, !gated)
@@ -245,9 +234,9 @@ export function LoyaltyScreen() {
               </Button>
             ) : (
               canTurnOn && (
-                <Button onClick={turnOn} disabled={toggleFeature.isPending}>
+                <Button onClick={() => void switchLoyalty(true)} disabled={switching}>
                   <Sparkles className="h-4 w-4" />
-                  {toggleFeature.isPending ? 'Turning on…' : 'Turn on loyalty'}
+                  {switching ? 'Turning on…' : 'Turn on loyalty'}
                 </Button>
               )
             )}
@@ -409,8 +398,9 @@ export function LoyaltyScreen() {
         </TabsContent>
 
         {/* Settings */}
-        <TabsContent value="settings">
+        <TabsContent value="settings" className="space-y-4">
           <LoyaltySettingsForm canManage={canConfigure} />
+          <LoyaltySwitchCard />
         </TabsContent>
       </Tabs>
 

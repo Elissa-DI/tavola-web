@@ -71,6 +71,7 @@ export const queryKeys = {
     mine: scoped('shifts', 'mine'),
   },
   subscription: scoped('subscription'),
+  venueSettings: scoped('venue-settings'),
   billing: {
     all: scoped('billing'),
     plans: scoped('billing', 'plans'),

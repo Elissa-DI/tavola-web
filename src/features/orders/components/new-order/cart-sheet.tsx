@@ -32,6 +32,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { hasPermission } from '@/lib/access-control'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { usePermissions } from '@/store/store.hooks'
+import { type PayTiming, useVenueSettings } from '@/features/venue-settings'
 import type { Cart } from '../../hooks/use-cart'
 import type { OrderDraft } from '../../hooks/use-order-draft'
 import { useCreateOrder } from '../../hooks/use-orders'
@@ -58,7 +59,7 @@ const TYPES = [
 const isMixed = (lines: CartLine[]) =>
   new Set(lines.map((l) => l.station_id ?? 'unknown')).size > 1 || lines.some((l) => !l.station_id)
 
-function toPayload(lines: CartLine[], v: CheckoutValues): CreateOrderPayload {
+function toPayload(lines: CartLine[], v: CheckoutValues, rule?: PayTiming): CreateOrderPayload {
   return {
     type: v.type,
     table_id: v.type === 'dine_in' ? v.table_id : undefined,
@@ -66,7 +67,7 @@ function toPayload(lines: CartLine[], v: CheckoutValues): CreateOrderPayload {
     guest_phone: v.guest_phone || undefined,
     notes: v.notes || undefined,
     drinks_timing: isMixed(lines) ? v.drinks_timing : 'immediate',
-    pay_first: v.pay_first,
+    pay_first: rule === 'any' ? v.pay_first : undefined,
     lines: lines.map((l) => ({
       menu_item_id: l.menu_item_id,
       variant_id: l.variant_id,
@@ -123,10 +124,12 @@ function Checkout({
     return () => watching.unsubscribe()
   }, [form, setValues])
   const type = form.watch('type')
-  const payFirst = form.watch('pay_first')
+  const rule = useVenueSettings().data?.pay_timing
+  const asked = form.watch('pay_first')
+  const payFirst = rule === 'first' || (rule === 'any' && asked)
 
   const submit = form.handleSubmit(async (values) => {
-    const payload = toPayload(cart.lines, values)
+    const payload = toPayload(cart.lines, values, rule)
     try {
       onPlaced(await createOrder.mutateAsync({ ...payload, client_key: keyFor(payload) }))
     } catch (err) {
@@ -179,23 +182,34 @@ function Checkout({
               )}
             />
           )}
-          <FormField
-            control={form.control}
-            name="pay_first"
-            render={({ field }) => (
-              <div className="space-y-2">
-                <p className="flex items-center gap-2 text-sm font-medium">
-                  <Wallet className="size-4" /> When does the guest pay?
-                </p>
-                <ChoiceCards
-                  label="Payment"
-                  value={field.value ? 'first' : 'after'}
-                  onChange={(v) => field.onChange(v === 'first')}
-                  options={PAY_OPTIONS}
-                />
-              </div>
-            )}
-          />
+          {rule === 'any' ? (
+            <FormField
+              control={form.control}
+              name="pay_first"
+              render={({ field }) => (
+                <div className="space-y-2">
+                  <p className="flex items-center gap-2 text-sm font-medium">
+                    <Wallet className="size-4" /> When does the guest want to pay?
+                  </p>
+                  <ChoiceCards
+                    label="Payment"
+                    value={field.value ? 'first' : 'after'}
+                    onChange={(v) => field.onChange(v === 'first')}
+                    options={PAY_OPTIONS}
+                  />
+                </div>
+              )}
+            />
+          ) : (
+            rule && (
+              <p className="flex items-center gap-2 rounded-xl bg-muted px-4 py-3 text-sm">
+                <Wallet className="size-4 shrink-0 text-primary" />
+                {rule === 'first'
+                  ? 'The guest pays first. It is prepared once it is paid.'
+                  : 'The guest pays at the end. It is prepared right away.'}
+              </p>
+            )
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField
               control={form.control}

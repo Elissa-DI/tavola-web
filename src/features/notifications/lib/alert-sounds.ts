@@ -63,7 +63,7 @@ export const SOUND_LIST: { sound: AlertSound; name: string; hint: string }[] = [
   { sound: 'deliver', name: 'Ready to deliver', hint: 'Three rising notes' },
   { sound: 'call', name: 'Table is calling', hint: 'Doorbell' },
   { sound: 'cancelled', name: 'Cancelled', hint: 'Three falling notes' },
-  { sound: 'attention', name: 'Needs a manager', hint: 'Fast alarm' },
+  { sound: 'attention', name: 'Needs attention', hint: 'Fast alarm' },
 ]
 
 /** Kinds come from the backend, see docs/ORDERS.md. null stays silent. */
@@ -76,6 +76,7 @@ const BY_KIND: Record<string, AlertSound | null> = {
   ticket_unstaffed: 'attention',
   ticket_waiting: 'attention',
   waiter_call_waiting: 'attention',
+  payment_due: 'attention',
   ticket_preparing: null,
 }
 
