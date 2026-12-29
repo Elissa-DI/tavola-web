@@ -1,58 +1,59 @@
+import { Link } from '@tanstack/react-router'
 import type { ColumnDef } from '@tanstack/react-table'
-import {
-  CircleCheck,
-  CircleSlash,
-  Pencil,
-  Trash2,
-  Utensils,
-} from 'lucide-react'
+import { CircleCheck, CircleSlash, Pencil, Trash2 } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { dietsOf } from '@/lib/menu-tags'
+import { Switch } from '@/components/ui/switch'
+import { allergensOf, dietsOf } from '@/lib/menu-tags'
+import {
+  AllergenBadges,
+  AvailabilityBadge,
+  DietBadges,
+  NoStationBadge,
+} from '../components/dish-badges'
+import { DishPhoto } from '../components/dish-photo'
 import type { MenuCategory, MenuItem } from '../interfaces'
 import { formatCents } from '../lib/money'
 
-interface ItemColumnsArgs {
-  categoryName: (id: string) => string
-  stationName: (id?: string | null) => string
-  canManage: boolean
-  onEdit: (item: MenuItem) => void
-  onDelete: (item: MenuItem) => void
-}
+const none = <span className="text-muted-foreground">None</span>
 
-/** TanStack column defs for the menu items DataTable. */
-export function itemColumns({
-  categoryName,
-  stationName,
-  canManage,
-  onEdit,
-  onDelete,
-}: ItemColumnsArgs): ColumnDef<MenuItem>[] {
-  const cols: ColumnDef<MenuItem>[] = [
-    {
-      accessorKey: 'name',
-      header: 'Item',
+/** Search covers what the row says, not just the name. */
+const searchText = (i: MenuItem) =>
+  [i.name, i.description, ...dietsOf(i).map((t) => t.label), ...allergensOf(i).map((t) => t.label)].join(
+    ' ',
+  )
+
+/** Columns every role sees. The id `name` is what the search box is wired to. */
+function dishColumns(categoryName: (id: string) => string): Record<
+  'name' | 'category' | 'dietary' | 'allergens' | 'prep' | 'price',
+  ColumnDef<MenuItem>
+> {
+  return {
+    name: {
+      id: 'name',
+      accessorFn: searchText,
+      header: 'Dish',
       cell: ({ row }) => {
         const i = row.original
         return (
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Utensils className="h-4 w-4" />
-            </span>
-            <div className="min-w-0 space-y-0.5">
+            <DishPhoto
+              src={i.image_url}
+              className="h-11 w-11 shrink-0 rounded-lg"
+              iconClassName="h-4 w-4"
+            />
+            <div className="min-w-0 max-w-64 space-y-0.5">
               <div className="truncate font-medium">{i.name}</div>
               {i.description && (
-                <div className="line-clamp-1 text-xs text-muted-foreground">
-                  {i.description}
-                </div>
+                <div className="line-clamp-1 text-xs text-muted-foreground">{i.description}</div>
               )}
             </div>
           </div>
         )
       },
     },
-    {
+    category: {
       id: 'category',
       header: 'Category',
       cell: ({ row }) => (
@@ -61,35 +62,42 @@ export function itemColumns({
         </Badge>
       ),
     },
-    {
-      id: 'station',
-      header: 'Station',
-      cell: ({ row }) => (
-        <span className="text-sm text-muted-foreground">
-          {stationName(row.original.station_id)}
-        </span>
-      ),
-    },
-    {
+    dietary: {
       id: 'dietary',
       header: 'Dietary',
-      cell: ({ row }) => {
-        const tags = dietsOf(row.original)
-        if (tags.length === 0) return <span className="text-muted-foreground">—</span>
-        return (
+      cell: ({ row }) =>
+        dietsOf(row.original).length === 0 ? (
+          none
+        ) : (
           <div className="flex flex-wrap gap-1">
-            {tags.map(({ key, label, icon: Icon }) => (
-              <Badge key={key} variant="secondary" className="gap-1 font-normal">
-                <Icon className="h-3 w-3" />
-                {label}
-              </Badge>
-            ))}
+            <DietBadges item={row.original} />
           </div>
-        )
-      },
+        ),
     },
-    {
-      accessorKey: 'price_cents',
+    allergens: {
+      id: 'allergens',
+      header: 'Allergens',
+      cell: ({ row }) =>
+        allergensOf(row.original).length === 0 ? (
+          <span className="text-muted-foreground">None listed</span>
+        ) : (
+          <div className="flex flex-wrap gap-1">
+            <AllergenBadges item={row.original} />
+          </div>
+        ),
+    },
+    prep: {
+      id: 'prep',
+      header: 'Prep time',
+      cell: ({ row }) =>
+        row.original.prep_minutes > 0 ? (
+          <span className="whitespace-nowrap tabular-nums">{row.original.prep_minutes} min</span>
+        ) : (
+          <span className="text-muted-foreground">Not set</span>
+        ),
+    },
+    price: {
+      id: 'price',
       header: () => <div className="text-right">Price</div>,
       cell: ({ row }) => (
         <div className="text-right font-medium tabular-nums">
@@ -97,35 +105,82 @@ export function itemColumns({
         </div>
       ),
     },
+  }
+}
+
+export function waiterColumns(categoryName: (id: string) => string): ColumnDef<MenuItem>[] {
+  const c = dishColumns(categoryName)
+  return [
+    c.name,
     {
-      accessorKey: 'available',
+      id: 'available',
       header: 'Status',
+      cell: ({ row }) => <AvailabilityBadge available={row.original.available} />,
+    },
+    c.allergens,
+    c.dietary,
+    c.prep,
+    c.category,
+    c.price,
+  ]
+}
+
+interface ManagerColumnsArgs {
+  categoryName: (id: string) => string
+  busyId?: string
+  onToggle: (item: MenuItem, available: boolean) => void
+  onDelete: (item: MenuItem) => void
+}
+
+export function managerColumns({
+  categoryName,
+  busyId,
+  onToggle,
+  onDelete,
+}: ManagerColumnsArgs): ColumnDef<MenuItem>[] {
+  const c = dishColumns(categoryName)
+  return [
+    c.name,
+    c.category,
+    {
+      id: 'station',
+      header: 'Station',
       cell: ({ row }) =>
-        row.original.available ? (
-          <Badge className="gap-1 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-400">
-            <CircleCheck className="h-3 w-3" /> Available
-          </Badge>
+        row.original.station_name ? (
+          <span className="text-sm">{row.original.station_name}</span>
         ) : (
-          <Badge variant="secondary" className="gap-1">
-            <CircleSlash className="h-3 w-3" /> Unavailable
-          </Badge>
+          <NoStationBadge />
         ),
     },
-  ]
-
-  if (canManage) {
-    cols.push({
+    c.dietary,
+    c.allergens,
+    c.prep,
+    c.price,
+    {
+      id: 'available',
+      header: 'Available',
+      cell: ({ row }) => (
+        <Switch
+          checked={row.original.available}
+          disabled={busyId === row.original.id}
+          onCheckedChange={(on) => onToggle(row.original, on)}
+          aria-label={`${row.original.name} available`}
+        />
+      ),
+    },
+    {
       id: 'actions',
       header: () => <div className="text-right">Actions</div>,
       cell: ({ row }) => (
         <div className="flex justify-end gap-1">
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={`Edit ${row.original.name}`}
-            onClick={() => onEdit(row.original)}
-          >
-            <Pencil className="h-4 w-4" />
+          <Button asChild size="icon" variant="ghost">
+            <Link
+              to="/menu/$itemId/edit"
+              params={{ itemId: row.original.id }}
+              aria-label={`Edit ${row.original.name}`}
+            >
+              <Pencil />
+            </Link>
           </Button>
           <Button
             size="icon"
@@ -133,14 +188,12 @@ export function itemColumns({
             aria-label={`Delete ${row.original.name}`}
             onClick={() => onDelete(row.original)}
           >
-            <Trash2 className="h-4 w-4 text-destructive" />
+            <Trash2 className="text-destructive" />
           </Button>
         </div>
       ),
-    })
-  }
-
-  return cols
+    },
+  ]
 }
 
 interface CategoryColumnsArgs {
@@ -177,7 +230,7 @@ export function categoryColumns({
     },
     {
       id: 'items',
-      header: 'Items',
+      header: 'Dishes',
       cell: ({ row }) => (
         <span className="tabular-nums text-muted-foreground">
           {itemCount(row.original.id)}
@@ -186,7 +239,7 @@ export function categoryColumns({
     },
     {
       accessorKey: 'sort_order',
-      header: 'Order',
+      header: 'Menu order',
       cell: ({ row }) => (
         <span className="tabular-nums">{row.original.sort_order}</span>
       ),

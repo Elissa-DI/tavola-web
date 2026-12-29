@@ -8,6 +8,12 @@ export type StationKind = 'kitchen' | 'bar' | 'other'
 
 export const STATION_KINDS: StationKind[] = ['kitchen', 'bar', 'other']
 
+export interface StationStaff {
+  id: string
+  name: string
+  roles: string[]
+}
+
 export interface Station {
   id: string
   venue_id: string
@@ -15,6 +21,8 @@ export interface Station {
   kind: StationKind
   sort_order: number
   active: boolean
+  /** People assigned here. Empty: everyone with the matching role works it. */
+  staff?: StationStaff[] | null
   created_at: string
   updated_at: string
   deleted_at?: string | null

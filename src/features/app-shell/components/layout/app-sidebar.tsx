@@ -12,8 +12,9 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from '@/components/ui/sidebar'
-import { isPathAllowed } from '@/lib/access-control'
-import { usePermissions } from '@/store/store.hooks'
+import { useShiftsEnabled } from '@/features/shifts/hooks/use-shifts'
+import { homePath, isPathAllowed } from '@/lib/access-control'
+import { useMustChangePassword, usePermissions } from '@/store/store.hooks'
 import { navGroups } from './sidebar-data'
 import type { NavItem } from './types'
 
@@ -24,19 +25,25 @@ function isActive(pathname: string, item: NavItem): boolean {
 
 export function AppSidebar() {
   const perms = usePermissions()
+  const showMyShifts = useShiftsEnabled(!useMustChangePassword())
   const pathname = useRouterState({ select: (s) => s.location.pathname })
 
   const groups = navGroups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => isPathAllowed(item.url, perms)),
+      items: group.items.filter(
+        (item) =>
+          isPathAllowed(item.url, perms) && (item.url !== '/shifts/mine' || showMyShifts) &&
+          // People on the floor start on their own page and are sent back to it.
+          (item.url !== '/dashboard' || homePath(perms) === '/dashboard'),
+      ),
     }))
     .filter((group) => group.items.length > 0)
 
   return (
     <Sidebar collapsible="icon" variant="inset">
       <SidebarHeader>
-        <Link to="/dashboard" className="flex items-center gap-2 px-2 py-1.5">
+        <Link to={homePath(perms)} className="flex items-center gap-2 px-2 py-1.5">
           <Logo />
         </Link>
       </SidebarHeader>

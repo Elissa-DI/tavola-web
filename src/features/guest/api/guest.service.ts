@@ -1,6 +1,12 @@
 import { publicAPI } from '@/config/axios.config'
 import type { ApiEnvelope } from '@/features/auth/interfaces'
-import type { CallWaiterResult, GuestMenu, GuestTable } from '../interfaces'
+import type {
+  CallWaiterResult,
+  GuestMenu,
+  GuestOrderPayload,
+  GuestTable,
+  TrackedOrder,
+} from '../interfaces'
 
 /** Phones on venue Wi-Fi stall often; fail in time to offer a retry. */
 const TIMEOUT_MS = 15_000
@@ -39,6 +45,23 @@ export const guestService = {
       `${tablePath(slug, code)}/call-waiter`,
       note ? { note } : {},
       { timeout: TIMEOUT_MS },
+    )
+    return unwrap(res.data)
+  },
+
+  async placeOrder(slug: string, code: string, body: GuestOrderPayload): Promise<TrackedOrder> {
+    const res = await publicAPI.post<ApiEnvelope<TrackedOrder>>(
+      `${tablePath(slug, code)}/orders`,
+      body,
+      { timeout: TIMEOUT_MS },
+    )
+    return unwrap(res.data)
+  },
+
+  async trackOrder(slug: string, token: string, signal?: AbortSignal): Promise<TrackedOrder> {
+    const res = await publicAPI.get<ApiEnvelope<TrackedOrder>>(
+      `${venuePath(slug)}/orders/${encodeURIComponent(token)}`,
+      { signal, timeout: TIMEOUT_MS },
     )
     return unwrap(res.data)
   },

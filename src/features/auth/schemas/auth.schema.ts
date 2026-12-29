@@ -119,3 +119,31 @@ export const passwordConfirmSchema = z.object({
   password: z.string().min(1, 'Your password is required'),
 })
 export type PasswordConfirmValues = z.infer<typeof passwordConfirmSchema>
+
+// ─── Own account ────────────────────────────────────────────────────────────
+export const profileSchema = z.object({
+  first_name: z
+    .string()
+    .trim()
+    .min(1, 'First name is required')
+    .max(80, 'Use at most 80 characters'),
+  last_name: z.string().trim().max(80, 'Use at most 80 characters'),
+})
+export type ProfileValues = z.infer<typeof profileSchema>
+
+export const changeEmailSchema = z.object({
+  new_email: z
+    .string()
+    .trim()
+    .min(1, 'Email is required')
+    .email('Enter a valid email address')
+    .max(200, 'Use at most 200 characters'),
+  password: z.string().min(1, 'Your password is required'),
+})
+export type ChangeEmailValues = z.infer<typeof changeEmailSchema>
+
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1, 'Your password is required'),
+  code: z.string().trim().max(40, 'That code is too long'),
+})
+export type DeleteAccountValues = z.infer<typeof deleteAccountSchema>

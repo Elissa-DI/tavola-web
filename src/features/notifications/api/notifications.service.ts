@@ -11,7 +11,8 @@ export const notificationsService = {
     return res.data?.data ?? []
   },
 
-  async markRead(id: string): Promise<void> {
-    await authorizedAPI.post(`/me/notifications/${id}/read`)
+  /** At most 100 at a time, which is also the most the inbox holds. */
+  async markRead(ids: string[]): Promise<void> {
+    await authorizedAPI.post('/me/notifications/read', { ids: ids.slice(0, 100) })
   },
 }

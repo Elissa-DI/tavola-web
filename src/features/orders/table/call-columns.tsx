@@ -1,23 +1,12 @@
 import type { ColumnDef } from '@tanstack/react-table'
-import { BellRing, Check, Clock, HandPlatter, MapPin } from 'lucide-react'
+import { BellRing, CircleCheck, Clock, Footprints } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import type { WaiterCall, WaiterCallStatus } from '../interfaces'
-import { formatTime } from '../lib/format'
-
-const CALL_BADGE: Record<WaiterCallStatus, { label: string; className: string }> = {
-  pending: {
-    label: 'Pending',
-    className: 'bg-rose-500/15 text-rose-700 dark:text-rose-400',
-  },
-  acknowledged: {
-    label: 'Acknowledged',
-    className: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
-  },
-  resolved: { label: 'Resolved', className: 'bg-muted text-muted-foreground' },
-}
+import type { WaiterCall } from '../interfaces'
+import { formatTime, tableTitle } from '../lib/format'
+import { CALL_STATUS_META } from '../lib/status'
 
 interface CallColumnsArgs {
   canManage: boolean
@@ -37,17 +26,15 @@ export function callColumns({
 }: CallColumnsArgs): ColumnDef<WaiterCall>[] {
   const cols: ColumnDef<WaiterCall>[] = [
     {
-      accessorKey: 'table_label',
+      id: 'table',
       header: 'Table',
+      accessorFn: (c) => `${tableTitle(c.table_label)} ${c.note ?? ''} ${c.waiter_name ?? ''}`,
       cell: ({ row }) => (
         <div className="flex items-center gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400">
             <BellRing className="h-4 w-4" />
           </span>
-          <span className="inline-flex items-center gap-1 font-medium">
-            <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
-            {row.original.table_label || 'Unknown table'}
-          </span>
+          <span className="font-medium">{tableTitle(row.original.table_label)}</span>
         </div>
       ),
     },
@@ -58,20 +45,31 @@ export function callColumns({
         row.original.note ? (
           <span className="text-sm text-muted-foreground">{row.original.note}</span>
         ) : (
-          <span className="text-muted-foreground">—</span>
+          <span className="text-sm text-muted-foreground">No note</span>
         ),
+    },
+    {
+      id: 'waiter',
+      header: 'Waiter',
+      cell: ({ row }) => (
+        <span className="text-sm">{row.original.waiter_name || 'Nobody yet'}</span>
+      ),
     },
     {
       accessorKey: 'status',
       header: 'Status',
       cell: ({ row }) => {
-        const meta = CALL_BADGE[row.original.status]
-        return <Badge className={cn('hover:opacity-90', meta.className)}>{meta.label}</Badge>
+        const meta = CALL_STATUS_META[row.original.status]
+        return (
+          <Badge className={cn('gap-1 whitespace-nowrap hover:opacity-90', meta.badge)}>
+            <meta.icon className="h-3 w-3" /> {meta.label}
+          </Badge>
+        )
       },
     },
     {
-      id: 'created_at',
-      header: 'Raised',
+      accessorKey: 'created_at',
+      header: 'Called',
       cell: ({ row }) => (
         <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
           <Clock className="h-3.5 w-3.5" />
@@ -88,31 +86,22 @@ export function callColumns({
       cell: ({ row }) => {
         const call = row.original
         if (call.status === 'resolved') {
-          return <div className="text-right text-xs text-muted-foreground">Closed</div>
+          return null
         }
         return (
           <div className="flex justify-end gap-1">
             {call.status === 'pending' && (
               <Button
-                size="icon"
+                size="sm"
                 variant="ghost"
-                aria-label="Acknowledge call"
-                title="Acknowledge"
                 disabled={acknowledging}
                 onClick={() => onAcknowledge(call)}
               >
-                <Check className="h-4 w-4" />
+                <Footprints /> On the way
               </Button>
             )}
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label="Resolve call"
-              title="Resolve"
-              disabled={resolving}
-              onClick={() => onResolve(call)}
-            >
-              <HandPlatter className="h-4 w-4 text-primary" />
+            <Button size="sm" variant="outline" disabled={resolving} onClick={() => onResolve(call)}>
+              <CircleCheck /> Done
             </Button>
           </div>
         )

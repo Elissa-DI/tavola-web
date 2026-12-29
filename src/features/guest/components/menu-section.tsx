@@ -1,4 +1,4 @@
-import { CircleHelp } from 'lucide-react'
+import { Check, CircleHelp } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import type { GuestMenuCategory, GuestMenuItem } from '../interfaces'
@@ -11,10 +11,12 @@ interface DishRowProps {
   item: GuestMenuItem
   /** Point out dishes with no allergens listed while the guest avoids some. */
   flagUnlisted: boolean
+  /** How many the guest has picked already. */
+  picked: number
   onOpen: (item: GuestMenuItem) => void
 }
 
-function DishRow({ item, flagUnlisted, onOpen }: DishRowProps) {
+function DishRow({ item, flagUnlisted, picked, onOpen }: DishRowProps) {
   const price = priceOf(item)
   const diets = dietsOf(item)
   const unlisted = flagUnlisted && allergensOf(item).length === 0
@@ -51,6 +53,11 @@ function DishRow({ item, flagUnlisted, onOpen }: DishRowProps) {
       />
       <div className="mt-1 flex gap-4">
         <div className="min-w-0 flex-1 space-y-2">
+          {picked > 0 && (
+            <p className="flex items-center gap-1.5 text-sm font-medium text-primary motion-safe:animate-in motion-safe:fade-in-0">
+              <Check className="size-4" aria-hidden="true" /> {picked} in your order
+            </p>
+          )}
           {!item.available && (
             <p className="text-sm font-medium">Not available at the moment</p>
           )}
@@ -86,10 +93,11 @@ interface MenuSectionProps {
   id: string
   category: GuestMenuCategory
   flagUnlisted: boolean
+  quantityOf?: (itemId: string) => number
   onOpen: (item: GuestMenuItem) => void
 }
 
-export function MenuSection({ id, category, flagUnlisted, onOpen }: MenuSectionProps) {
+export function MenuSection({ id, category, flagUnlisted, quantityOf, onOpen }: MenuSectionProps) {
   // A couple of dishes look stranded across two columns; keep them together.
   const spread = category.items.length > 3
   return (
@@ -115,7 +123,13 @@ export function MenuSection({ id, category, flagUnlisted, onOpen }: MenuSectionP
         )}
       >
         {category.items.map((item) => (
-          <DishRow key={item.id} item={item} flagUnlisted={flagUnlisted} onOpen={onOpen} />
+          <DishRow
+            key={item.id}
+            item={item}
+            flagUnlisted={flagUnlisted}
+            picked={quantityOf?.(item.id) ?? 0}
+            onOpen={onOpen}
+          />
         ))}
       </ul>
     </section>

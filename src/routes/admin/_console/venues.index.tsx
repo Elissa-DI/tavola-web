@@ -13,16 +13,10 @@ export const Route = createFileRoute('/admin/_console/venues/')({
 
 function VenuesPage() {
   const { status } = Route.useSearch()
-  const navigate = Route.useNavigate()
   return (
     <>
       <Seo title="Venues · Platform" noindex />
-      <VenuesScreen
-        status={status}
-        onStatusChange={(next) =>
-          void navigate({ search: { status: next }, replace: true })
-        }
-      />
+      <VenuesScreen key={status} initialStatus={status} />
     </>
   )
 }

@@ -14,10 +14,8 @@ interface StatusAction {
   confirm: (name: string) => ConfirmOptions
 }
 
-// The API only takes the guest pages offline for a venue that isn't active. It
-// does not block staff sign-in, so the prompts must not promise that.
 const OFFLINE =
-  'Its guest menu, table QR codes and waiter calls stop working right away. Venue staff can still sign in and use Tavola.'
+  'Its staff are signed out and can’t sign in, and its guest menu, table QR codes and waiter calls stop working right away.'
 
 const ACTIONS: Record<VenueStatus, StatusAction> = {
   active: {
@@ -26,7 +24,7 @@ const ACTIONS: Record<VenueStatus, StatusAction> = {
     done: 'reactivated',
     confirm: (name) => ({
       title: `Reactivate ${name}?`,
-      description: 'Its guest menu, table QR codes and waiter calls come back online.',
+      description: 'Its staff can sign in again, and its guest menu, table QR codes and waiter calls come back online.',
       confirmLabel: 'Reactivate venue',
     }),
   },

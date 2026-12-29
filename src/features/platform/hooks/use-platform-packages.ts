@@ -21,7 +21,8 @@ function invalidatePackages(qc: QueryClient) {
   const [scope, venueSubscription] = queryKeys.platform.venueSubscription('')
   const [, singlePackage] = queryKeys.platform.package('')
   const [, packages] = queryKeys.platform.packages
-  const stale: unknown[] = [venueSubscription, singlePackage, packages]
+  const [, usage] = queryKeys.platform.featureUsage
+  const stale: unknown[] = [venueSubscription, singlePackage, packages, usage]
   return qc.invalidateQueries({
     predicate: ({ queryKey }) => queryKey[0] === scope && stale.includes(queryKey[1]),
   })
@@ -36,8 +37,9 @@ export function useFeatureCatalog() {
   })
 }
 
-export function usePackages() {
+export function usePackages(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: queryKeys.platform.packages,
     queryFn: platformService.listPackages,
   })

@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { Seo } from '@/components/seo'
-import { AuthCard } from '@/features/auth/components/auth-card'
+import { AuthLayout } from '@/features/auth/components/auth-layout'
 import { VerifyEmailView } from '@/features/auth/components/verify-email-view'
 
 interface VerifyEmailSearch {
@@ -20,9 +20,9 @@ function VerifyEmailPage() {
   return (
     <>
       <Seo title="Verify email" noindex />
-      <AuthCard title="Email verification">
+      <AuthLayout title="Confirm your email">
         <VerifyEmailView token={token} />
-      </AuthCard>
+      </AuthLayout>
     </>
   )
 }

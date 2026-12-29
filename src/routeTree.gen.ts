@@ -24,21 +24,24 @@ import { Route as SetPasswordRouteImport } from './routes/set-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as AuthenticatedAuditsRouteImport } from './routes/_authenticated/audits'
+import { Route as AuthenticatedBoardRouteImport } from './routes/_authenticated/board'
 import { Route as AuthenticatedCallsRouteImport } from './routes/_authenticated/calls'
 import { Route as AuthenticatedChangePasswordRouteImport } from './routes/_authenticated/change-password'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedLoyaltyRouteImport } from './routes/_authenticated/loyalty'
-import { Route as AuthenticatedMenuRouteImport } from './routes/_authenticated/menu'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
-import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
 import { Route as AuthenticatedStationsRouteImport } from './routes/_authenticated/stations'
 import { Route as AuthenticatedSubscriptionRouteImport } from './routes/_authenticated/subscription'
 import { Route as AuthenticatedTablesRouteImport } from './routes/_authenticated/tables'
 import { Route as AdminConsoleRouteImport } from './routes/admin/_console'
 import { Route as AdminChangePasswordRouteImport } from './routes/admin/change-password'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
+import { Route as AdminSetPasswordRouteImport } from './routes/admin/set-password'
 import { Route as AuthenticatedInvoicesIndexRouteImport } from './routes/_authenticated/invoices.index'
 import { Route as AuthenticatedInvoicesInvoiceIdRouteImport } from './routes/_authenticated/invoices.$invoiceId'
+import { Route as AuthenticatedMenuIndexRouteImport } from './routes/_authenticated/menu.index'
+import { Route as AuthenticatedMenuNewRouteImport } from './routes/_authenticated/menu.new'
 import { Route as AuthenticatedOrdersIndexRouteImport } from './routes/_authenticated/orders.index'
 import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders.$orderId'
 import { Route as AuthenticatedOrdersNewRouteImport } from './routes/_authenticated/orders.new'
@@ -46,13 +49,30 @@ import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedSettingsProfileRouteImport } from './routes/_authenticated/settings/profile'
 import { Route as AuthenticatedSettingsSecurityRouteImport } from './routes/_authenticated/settings/security'
 import { Route as AuthenticatedSettingsSessionsRouteImport } from './routes/_authenticated/settings/sessions'
+import { Route as AuthenticatedShiftsIndexRouteImport } from './routes/_authenticated/shifts.index'
+import { Route as AuthenticatedShiftsMineRouteImport } from './routes/_authenticated/shifts.mine'
+import { Route as AuthenticatedStaffIndexRouteImport } from './routes/_authenticated/staff.index'
+import { Route as AuthenticatedStaffUserIdRouteImport } from './routes/_authenticated/staff.$userId'
 import { Route as AdminConsoleIndexRouteImport } from './routes/admin/_console/index'
+import { Route as AdminConsoleAdminsRouteImport } from './routes/admin/_console/admins'
+import { Route as AdminConsoleAuditsRouteImport } from './routes/admin/_console/audits'
+import { Route as AdminConsoleFeaturesRouteImport } from './routes/admin/_console/features'
+import { Route as AdminConsoleProfileRouteImport } from './routes/admin/_console/profile'
+import { Route as AdminConsoleRolesRouteImport } from './routes/admin/_console/roles'
+import { Route as AdminConsoleSettingsRouteImport } from './routes/admin/_console/settings'
 import { Route as AdminConsoleSubscriptionsRouteImport } from './routes/admin/_console/subscriptions'
+import { Route as AdminConsoleVenueTypesRouteImport } from './routes/admin/_console/venue-types'
 import { Route as VSlugIndexRouteImport } from './routes/v.$slug.index'
+import { Route as AuthenticatedMenuItemIdIndexRouteImport } from './routes/_authenticated/menu.$itemId.index'
+import { Route as AuthenticatedMenuItemIdEditRouteImport } from './routes/_authenticated/menu.$itemId.edit'
 import { Route as AdminConsolePackagesIndexRouteImport } from './routes/admin/_console/packages.index'
 import { Route as AdminConsolePackagesPackageIdRouteImport } from './routes/admin/_console/packages.$packageId'
+import { Route as AdminConsoleUsersIndexRouteImport } from './routes/admin/_console/users.index'
+import { Route as AdminConsoleUsersUserIdRouteImport } from './routes/admin/_console/users.$userId'
 import { Route as AdminConsoleVenuesIndexRouteImport } from './routes/admin/_console/venues.index'
 import { Route as AdminConsoleVenuesVenueIdRouteImport } from './routes/admin/_console/venues.$venueId'
+import { Route as AdminConsoleVenuesDeletedRouteImport } from './routes/admin/_console/venues.deleted'
+import { Route as VSlugOTokenRouteImport } from './routes/v.$slug.o.$token'
 import { Route as VSlugTCodeRouteImport } from './routes/v.$slug.t.$code'
 
 const IndexRoute = IndexRouteImport.update({
@@ -129,6 +149,16 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
   path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAuditsRoute = AuthenticatedAuditsRouteImport.update({
+  id: '/audits',
+  path: '/audits',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedBoardRoute = AuthenticatedBoardRouteImport.update({
+  id: '/board',
+  path: '/board',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedCallsRoute = AuthenticatedCallsRouteImport.update({
   id: '/calls',
   path: '/calls',
@@ -150,22 +180,12 @@ const AuthenticatedLoyaltyRoute = AuthenticatedLoyaltyRouteImport.update({
   path: '/loyalty',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedMenuRoute = AuthenticatedMenuRouteImport.update({
-  id: '/menu',
-  path: '/menu',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedNotificationsRoute =
   AuthenticatedNotificationsRouteImport.update({
     id: '/notifications',
     path: '/notifications',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedStaffRoute = AuthenticatedStaffRouteImport.update({
-  id: '/staff',
-  path: '/staff',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedStationsRoute = AuthenticatedStationsRouteImport.update({
   id: '/stations',
   path: '/stations',
@@ -196,6 +216,11 @@ const AdminLoginRoute = AdminLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSetPasswordRoute = AdminSetPasswordRouteImport.update({
+  id: '/set-password',
+  path: '/set-password',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AuthenticatedInvoicesIndexRoute =
   AuthenticatedInvoicesIndexRouteImport.update({
     id: '/invoices/',
@@ -208,6 +233,16 @@ const AuthenticatedInvoicesInvoiceIdRoute =
     path: '/invoices/$invoiceId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedMenuIndexRoute = AuthenticatedMenuIndexRouteImport.update({
+  id: '/menu/',
+  path: '/menu/',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMenuNewRoute = AuthenticatedMenuNewRouteImport.update({
+  id: '/menu/new',
+  path: '/menu/new',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedOrdersIndexRoute =
   AuthenticatedOrdersIndexRouteImport.update({
     id: '/orders/',
@@ -249,9 +284,61 @@ const AuthenticatedSettingsSessionsRoute =
     path: '/settings/sessions',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedShiftsIndexRoute =
+  AuthenticatedShiftsIndexRouteImport.update({
+    id: '/shifts/',
+    path: '/shifts/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedShiftsMineRoute = AuthenticatedShiftsMineRouteImport.update({
+  id: '/shifts/mine',
+  path: '/shifts/mine',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedStaffIndexRoute = AuthenticatedStaffIndexRouteImport.update({
+  id: '/staff/',
+  path: '/staff/',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedStaffUserIdRoute =
+  AuthenticatedStaffUserIdRouteImport.update({
+    id: '/staff/$userId',
+    path: '/staff/$userId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AdminConsoleIndexRoute = AdminConsoleIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminConsoleRoute,
+} as any)
+const AdminConsoleAdminsRoute = AdminConsoleAdminsRouteImport.update({
+  id: '/admins',
+  path: '/admins',
+  getParentRoute: () => AdminConsoleRoute,
+} as any)
+const AdminConsoleAuditsRoute = AdminConsoleAuditsRouteImport.update({
+  id: '/audits',
+  path: '/audits',
+  getParentRoute: () => AdminConsoleRoute,
+} as any)
+const AdminConsoleFeaturesRoute = AdminConsoleFeaturesRouteImport.update({
+  id: '/features',
+  path: '/features',
+  getParentRoute: () => AdminConsoleRoute,
+} as any)
+const AdminConsoleProfileRoute = AdminConsoleProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AdminConsoleRoute,
+} as any)
+const AdminConsoleRolesRoute = AdminConsoleRolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
+  getParentRoute: () => AdminConsoleRoute,
+} as any)
+const AdminConsoleSettingsRoute = AdminConsoleSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AdminConsoleRoute,
 } as any)
 const AdminConsoleSubscriptionsRoute =
@@ -260,11 +347,28 @@ const AdminConsoleSubscriptionsRoute =
     path: '/subscriptions',
     getParentRoute: () => AdminConsoleRoute,
   } as any)
+const AdminConsoleVenueTypesRoute = AdminConsoleVenueTypesRouteImport.update({
+  id: '/venue-types',
+  path: '/venue-types',
+  getParentRoute: () => AdminConsoleRoute,
+} as any)
 const VSlugIndexRoute = VSlugIndexRouteImport.update({
   id: '/v/$slug/',
   path: '/v/$slug/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedMenuItemIdIndexRoute =
+  AuthenticatedMenuItemIdIndexRouteImport.update({
+    id: '/menu/$itemId/',
+    path: '/menu/$itemId/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedMenuItemIdEditRoute =
+  AuthenticatedMenuItemIdEditRouteImport.update({
+    id: '/menu/$itemId/edit',
+    path: '/menu/$itemId/edit',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AdminConsolePackagesIndexRoute =
   AdminConsolePackagesIndexRouteImport.update({
     id: '/packages/',
@@ -277,6 +381,16 @@ const AdminConsolePackagesPackageIdRoute =
     path: '/packages/$packageId',
     getParentRoute: () => AdminConsoleRoute,
   } as any)
+const AdminConsoleUsersIndexRoute = AdminConsoleUsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
+  getParentRoute: () => AdminConsoleRoute,
+} as any)
+const AdminConsoleUsersUserIdRoute = AdminConsoleUsersUserIdRouteImport.update({
+  id: '/users/$userId',
+  path: '/users/$userId',
+  getParentRoute: () => AdminConsoleRoute,
+} as any)
 const AdminConsoleVenuesIndexRoute = AdminConsoleVenuesIndexRouteImport.update({
   id: '/venues/',
   path: '/venues/',
@@ -288,6 +402,17 @@ const AdminConsoleVenuesVenueIdRoute =
     path: '/venues/$venueId',
     getParentRoute: () => AdminConsoleRoute,
   } as any)
+const AdminConsoleVenuesDeletedRoute =
+  AdminConsoleVenuesDeletedRouteImport.update({
+    id: '/venues/deleted',
+    path: '/venues/deleted',
+    getParentRoute: () => AdminConsoleRoute,
+  } as any)
+const VSlugOTokenRoute = VSlugOTokenRouteImport.update({
+  id: '/v/$slug/o/$token',
+  path: '/v/$slug/o/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VSlugTCodeRoute = VSlugTCodeRouteImport.update({
   id: '/v/$slug/t/$code',
   path: '/v/$slug/t/$code',
@@ -309,34 +434,54 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/audits': typeof AuthenticatedAuditsRoute
+  '/board': typeof AuthenticatedBoardRoute
   '/calls': typeof AuthenticatedCallsRoute
   '/change-password': typeof AuthenticatedChangePasswordRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/loyalty': typeof AuthenticatedLoyaltyRoute
-  '/menu': typeof AuthenticatedMenuRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
-  '/staff': typeof AuthenticatedStaffRoute
   '/stations': typeof AuthenticatedStationsRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
   '/tables': typeof AuthenticatedTablesRoute
   '/admin/change-password': typeof AdminChangePasswordRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/set-password': typeof AdminSetPasswordRoute
   '/invoices/$invoiceId': typeof AuthenticatedInvoicesInvoiceIdRoute
+  '/menu/new': typeof AuthenticatedMenuNewRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/orders/new': typeof AuthenticatedOrdersNewRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings/security': typeof AuthenticatedSettingsSecurityRoute
   '/settings/sessions': typeof AuthenticatedSettingsSessionsRoute
+  '/shifts/mine': typeof AuthenticatedShiftsMineRoute
+  '/staff/$userId': typeof AuthenticatedStaffUserIdRoute
+  '/admin/admins': typeof AdminConsoleAdminsRoute
+  '/admin/audits': typeof AdminConsoleAuditsRoute
+  '/admin/features': typeof AdminConsoleFeaturesRoute
+  '/admin/profile': typeof AdminConsoleProfileRoute
+  '/admin/roles': typeof AdminConsoleRolesRoute
+  '/admin/settings': typeof AdminConsoleSettingsRoute
   '/admin/subscriptions': typeof AdminConsoleSubscriptionsRoute
+  '/admin/venue-types': typeof AdminConsoleVenueTypesRoute
   '/invoices/': typeof AuthenticatedInvoicesIndexRoute
+  '/menu/': typeof AuthenticatedMenuIndexRoute
   '/orders/': typeof AuthenticatedOrdersIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/shifts/': typeof AuthenticatedShiftsIndexRoute
+  '/staff/': typeof AuthenticatedStaffIndexRoute
   '/admin/': typeof AdminConsoleIndexRoute
   '/v/$slug/': typeof VSlugIndexRoute
+  '/menu/$itemId/edit': typeof AuthenticatedMenuItemIdEditRoute
   '/admin/packages/$packageId': typeof AdminConsolePackagesPackageIdRoute
+  '/admin/users/$userId': typeof AdminConsoleUsersUserIdRoute
   '/admin/venues/$venueId': typeof AdminConsoleVenuesVenueIdRoute
+  '/admin/venues/deleted': typeof AdminConsoleVenuesDeletedRoute
+  '/v/$slug/o/$token': typeof VSlugOTokenRoute
   '/v/$slug/t/$code': typeof VSlugTCodeRoute
+  '/menu/$itemId/': typeof AuthenticatedMenuItemIdIndexRoute
   '/admin/packages/': typeof AdminConsolePackagesIndexRoute
+  '/admin/users/': typeof AdminConsoleUsersIndexRoute
   '/admin/venues/': typeof AdminConsoleVenuesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -354,33 +499,53 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/audits': typeof AuthenticatedAuditsRoute
+  '/board': typeof AuthenticatedBoardRoute
   '/calls': typeof AuthenticatedCallsRoute
   '/change-password': typeof AuthenticatedChangePasswordRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/loyalty': typeof AuthenticatedLoyaltyRoute
-  '/menu': typeof AuthenticatedMenuRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
-  '/staff': typeof AuthenticatedStaffRoute
   '/stations': typeof AuthenticatedStationsRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
   '/tables': typeof AuthenticatedTablesRoute
   '/admin/change-password': typeof AdminChangePasswordRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/set-password': typeof AdminSetPasswordRoute
   '/invoices/$invoiceId': typeof AuthenticatedInvoicesInvoiceIdRoute
+  '/menu/new': typeof AuthenticatedMenuNewRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/orders/new': typeof AuthenticatedOrdersNewRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings/security': typeof AuthenticatedSettingsSecurityRoute
   '/settings/sessions': typeof AuthenticatedSettingsSessionsRoute
+  '/shifts/mine': typeof AuthenticatedShiftsMineRoute
+  '/staff/$userId': typeof AuthenticatedStaffUserIdRoute
+  '/admin/admins': typeof AdminConsoleAdminsRoute
+  '/admin/audits': typeof AdminConsoleAuditsRoute
+  '/admin/features': typeof AdminConsoleFeaturesRoute
+  '/admin/profile': typeof AdminConsoleProfileRoute
+  '/admin/roles': typeof AdminConsoleRolesRoute
+  '/admin/settings': typeof AdminConsoleSettingsRoute
   '/admin/subscriptions': typeof AdminConsoleSubscriptionsRoute
+  '/admin/venue-types': typeof AdminConsoleVenueTypesRoute
   '/invoices': typeof AuthenticatedInvoicesIndexRoute
+  '/menu': typeof AuthenticatedMenuIndexRoute
   '/orders': typeof AuthenticatedOrdersIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
+  '/shifts': typeof AuthenticatedShiftsIndexRoute
+  '/staff': typeof AuthenticatedStaffIndexRoute
   '/v/$slug': typeof VSlugIndexRoute
+  '/menu/$itemId/edit': typeof AuthenticatedMenuItemIdEditRoute
   '/admin/packages/$packageId': typeof AdminConsolePackagesPackageIdRoute
+  '/admin/users/$userId': typeof AdminConsoleUsersUserIdRoute
   '/admin/venues/$venueId': typeof AdminConsoleVenuesVenueIdRoute
+  '/admin/venues/deleted': typeof AdminConsoleVenuesDeletedRoute
+  '/v/$slug/o/$token': typeof VSlugOTokenRoute
   '/v/$slug/t/$code': typeof VSlugTCodeRoute
+  '/menu/$itemId': typeof AuthenticatedMenuItemIdIndexRoute
   '/admin/packages': typeof AdminConsolePackagesIndexRoute
+  '/admin/users': typeof AdminConsoleUsersIndexRoute
   '/admin/venues': typeof AdminConsoleVenuesIndexRoute
 }
 export interface FileRoutesById {
@@ -400,35 +565,55 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/_authenticated/audits': typeof AuthenticatedAuditsRoute
+  '/_authenticated/board': typeof AuthenticatedBoardRoute
   '/_authenticated/calls': typeof AuthenticatedCallsRoute
   '/_authenticated/change-password': typeof AuthenticatedChangePasswordRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/loyalty': typeof AuthenticatedLoyaltyRoute
-  '/_authenticated/menu': typeof AuthenticatedMenuRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
-  '/_authenticated/staff': typeof AuthenticatedStaffRoute
   '/_authenticated/stations': typeof AuthenticatedStationsRoute
   '/_authenticated/subscription': typeof AuthenticatedSubscriptionRoute
   '/_authenticated/tables': typeof AuthenticatedTablesRoute
   '/admin/_console': typeof AdminConsoleRouteWithChildren
   '/admin/change-password': typeof AdminChangePasswordRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/set-password': typeof AdminSetPasswordRoute
   '/_authenticated/invoices/$invoiceId': typeof AuthenticatedInvoicesInvoiceIdRoute
+  '/_authenticated/menu/new': typeof AuthenticatedMenuNewRoute
   '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/_authenticated/orders/new': typeof AuthenticatedOrdersNewRoute
   '/_authenticated/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/_authenticated/settings/security': typeof AuthenticatedSettingsSecurityRoute
   '/_authenticated/settings/sessions': typeof AuthenticatedSettingsSessionsRoute
+  '/_authenticated/shifts/mine': typeof AuthenticatedShiftsMineRoute
+  '/_authenticated/staff/$userId': typeof AuthenticatedStaffUserIdRoute
+  '/admin/_console/admins': typeof AdminConsoleAdminsRoute
+  '/admin/_console/audits': typeof AdminConsoleAuditsRoute
+  '/admin/_console/features': typeof AdminConsoleFeaturesRoute
+  '/admin/_console/profile': typeof AdminConsoleProfileRoute
+  '/admin/_console/roles': typeof AdminConsoleRolesRoute
+  '/admin/_console/settings': typeof AdminConsoleSettingsRoute
   '/admin/_console/subscriptions': typeof AdminConsoleSubscriptionsRoute
+  '/admin/_console/venue-types': typeof AdminConsoleVenueTypesRoute
   '/_authenticated/invoices/': typeof AuthenticatedInvoicesIndexRoute
+  '/_authenticated/menu/': typeof AuthenticatedMenuIndexRoute
   '/_authenticated/orders/': typeof AuthenticatedOrdersIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/_authenticated/shifts/': typeof AuthenticatedShiftsIndexRoute
+  '/_authenticated/staff/': typeof AuthenticatedStaffIndexRoute
   '/admin/_console/': typeof AdminConsoleIndexRoute
   '/v/$slug/': typeof VSlugIndexRoute
+  '/_authenticated/menu/$itemId/edit': typeof AuthenticatedMenuItemIdEditRoute
   '/admin/_console/packages/$packageId': typeof AdminConsolePackagesPackageIdRoute
+  '/admin/_console/users/$userId': typeof AdminConsoleUsersUserIdRoute
   '/admin/_console/venues/$venueId': typeof AdminConsoleVenuesVenueIdRoute
+  '/admin/_console/venues/deleted': typeof AdminConsoleVenuesDeletedRoute
+  '/v/$slug/o/$token': typeof VSlugOTokenRoute
   '/v/$slug/t/$code': typeof VSlugTCodeRoute
+  '/_authenticated/menu/$itemId/': typeof AuthenticatedMenuItemIdIndexRoute
   '/admin/_console/packages/': typeof AdminConsolePackagesIndexRoute
+  '/admin/_console/users/': typeof AdminConsoleUsersIndexRoute
   '/admin/_console/venues/': typeof AdminConsoleVenuesIndexRoute
 }
 export interface FileRouteTypes {
@@ -448,34 +633,54 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/terms'
     | '/verify-email'
+    | '/audits'
+    | '/board'
     | '/calls'
     | '/change-password'
     | '/dashboard'
     | '/loyalty'
-    | '/menu'
     | '/notifications'
-    | '/staff'
     | '/stations'
     | '/subscription'
     | '/tables'
     | '/admin/change-password'
     | '/admin/login'
+    | '/admin/set-password'
     | '/invoices/$invoiceId'
+    | '/menu/new'
     | '/orders/$orderId'
     | '/orders/new'
     | '/settings/profile'
     | '/settings/security'
     | '/settings/sessions'
+    | '/shifts/mine'
+    | '/staff/$userId'
+    | '/admin/admins'
+    | '/admin/audits'
+    | '/admin/features'
+    | '/admin/profile'
+    | '/admin/roles'
+    | '/admin/settings'
     | '/admin/subscriptions'
+    | '/admin/venue-types'
     | '/invoices/'
+    | '/menu/'
     | '/orders/'
     | '/settings/'
+    | '/shifts/'
+    | '/staff/'
     | '/admin/'
     | '/v/$slug/'
+    | '/menu/$itemId/edit'
     | '/admin/packages/$packageId'
+    | '/admin/users/$userId'
     | '/admin/venues/$venueId'
+    | '/admin/venues/deleted'
+    | '/v/$slug/o/$token'
     | '/v/$slug/t/$code'
+    | '/menu/$itemId/'
     | '/admin/packages/'
+    | '/admin/users/'
     | '/admin/venues/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -493,33 +698,53 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/terms'
     | '/verify-email'
+    | '/audits'
+    | '/board'
     | '/calls'
     | '/change-password'
     | '/dashboard'
     | '/loyalty'
-    | '/menu'
     | '/notifications'
-    | '/staff'
     | '/stations'
     | '/subscription'
     | '/tables'
     | '/admin/change-password'
     | '/admin/login'
+    | '/admin/set-password'
     | '/invoices/$invoiceId'
+    | '/menu/new'
     | '/orders/$orderId'
     | '/orders/new'
     | '/settings/profile'
     | '/settings/security'
     | '/settings/sessions'
+    | '/shifts/mine'
+    | '/staff/$userId'
+    | '/admin/admins'
+    | '/admin/audits'
+    | '/admin/features'
+    | '/admin/profile'
+    | '/admin/roles'
+    | '/admin/settings'
     | '/admin/subscriptions'
+    | '/admin/venue-types'
     | '/invoices'
+    | '/menu'
     | '/orders'
     | '/settings'
+    | '/shifts'
+    | '/staff'
     | '/v/$slug'
+    | '/menu/$itemId/edit'
     | '/admin/packages/$packageId'
+    | '/admin/users/$userId'
     | '/admin/venues/$venueId'
+    | '/admin/venues/deleted'
+    | '/v/$slug/o/$token'
     | '/v/$slug/t/$code'
+    | '/menu/$itemId'
     | '/admin/packages'
+    | '/admin/users'
     | '/admin/venues'
   id:
     | '__root__'
@@ -538,35 +763,55 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/terms'
     | '/verify-email'
+    | '/_authenticated/audits'
+    | '/_authenticated/board'
     | '/_authenticated/calls'
     | '/_authenticated/change-password'
     | '/_authenticated/dashboard'
     | '/_authenticated/loyalty'
-    | '/_authenticated/menu'
     | '/_authenticated/notifications'
-    | '/_authenticated/staff'
     | '/_authenticated/stations'
     | '/_authenticated/subscription'
     | '/_authenticated/tables'
     | '/admin/_console'
     | '/admin/change-password'
     | '/admin/login'
+    | '/admin/set-password'
     | '/_authenticated/invoices/$invoiceId'
+    | '/_authenticated/menu/new'
     | '/_authenticated/orders/$orderId'
     | '/_authenticated/orders/new'
     | '/_authenticated/settings/profile'
     | '/_authenticated/settings/security'
     | '/_authenticated/settings/sessions'
+    | '/_authenticated/shifts/mine'
+    | '/_authenticated/staff/$userId'
+    | '/admin/_console/admins'
+    | '/admin/_console/audits'
+    | '/admin/_console/features'
+    | '/admin/_console/profile'
+    | '/admin/_console/roles'
+    | '/admin/_console/settings'
     | '/admin/_console/subscriptions'
+    | '/admin/_console/venue-types'
     | '/_authenticated/invoices/'
+    | '/_authenticated/menu/'
     | '/_authenticated/orders/'
     | '/_authenticated/settings/'
+    | '/_authenticated/shifts/'
+    | '/_authenticated/staff/'
     | '/admin/_console/'
     | '/v/$slug/'
+    | '/_authenticated/menu/$itemId/edit'
     | '/admin/_console/packages/$packageId'
+    | '/admin/_console/users/$userId'
     | '/admin/_console/venues/$venueId'
+    | '/admin/_console/venues/deleted'
+    | '/v/$slug/o/$token'
     | '/v/$slug/t/$code'
+    | '/_authenticated/menu/$itemId/'
     | '/admin/_console/packages/'
+    | '/admin/_console/users/'
     | '/admin/_console/venues/'
   fileRoutesById: FileRoutesById
 }
@@ -587,6 +832,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   VSlugIndexRoute: typeof VSlugIndexRoute
+  VSlugOTokenRoute: typeof VSlugOTokenRoute
   VSlugTCodeRoute: typeof VSlugTCodeRoute
 }
 
@@ -697,6 +943,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/audits': {
+      id: '/_authenticated/audits'
+      path: '/audits'
+      fullPath: '/audits'
+      preLoaderRoute: typeof AuthenticatedAuditsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/board': {
+      id: '/_authenticated/board'
+      path: '/board'
+      fullPath: '/board'
+      preLoaderRoute: typeof AuthenticatedBoardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/calls': {
       id: '/_authenticated/calls'
       path: '/calls'
@@ -725,25 +985,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLoyaltyRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/menu': {
-      id: '/_authenticated/menu'
-      path: '/menu'
-      fullPath: '/menu'
-      preLoaderRoute: typeof AuthenticatedMenuRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/notifications': {
       id: '/_authenticated/notifications'
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/staff': {
-      id: '/_authenticated/staff'
-      path: '/staff'
-      fullPath: '/staff'
-      preLoaderRoute: typeof AuthenticatedStaffRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/stations': {
@@ -788,6 +1034,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/set-password': {
+      id: '/admin/set-password'
+      path: '/set-password'
+      fullPath: '/admin/set-password'
+      preLoaderRoute: typeof AdminSetPasswordRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/_authenticated/invoices/': {
       id: '/_authenticated/invoices/'
       path: '/invoices'
@@ -800,6 +1053,20 @@ declare module '@tanstack/react-router' {
       path: '/invoices/$invoiceId'
       fullPath: '/invoices/$invoiceId'
       preLoaderRoute: typeof AuthenticatedInvoicesInvoiceIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/menu/': {
+      id: '/_authenticated/menu/'
+      path: '/menu'
+      fullPath: '/menu/'
+      preLoaderRoute: typeof AuthenticatedMenuIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/menu/new': {
+      id: '/_authenticated/menu/new'
+      path: '/menu/new'
+      fullPath: '/menu/new'
+      preLoaderRoute: typeof AuthenticatedMenuNewRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/orders/': {
@@ -851,11 +1118,81 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsSessionsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/shifts/': {
+      id: '/_authenticated/shifts/'
+      path: '/shifts'
+      fullPath: '/shifts/'
+      preLoaderRoute: typeof AuthenticatedShiftsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/shifts/mine': {
+      id: '/_authenticated/shifts/mine'
+      path: '/shifts/mine'
+      fullPath: '/shifts/mine'
+      preLoaderRoute: typeof AuthenticatedShiftsMineRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/staff/': {
+      id: '/_authenticated/staff/'
+      path: '/staff'
+      fullPath: '/staff/'
+      preLoaderRoute: typeof AuthenticatedStaffIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/staff/$userId': {
+      id: '/_authenticated/staff/$userId'
+      path: '/staff/$userId'
+      fullPath: '/staff/$userId'
+      preLoaderRoute: typeof AuthenticatedStaffUserIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/admin/_console/': {
       id: '/admin/_console/'
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminConsoleIndexRouteImport
+      parentRoute: typeof AdminConsoleRoute
+    }
+    '/admin/_console/admins': {
+      id: '/admin/_console/admins'
+      path: '/admins'
+      fullPath: '/admin/admins'
+      preLoaderRoute: typeof AdminConsoleAdminsRouteImport
+      parentRoute: typeof AdminConsoleRoute
+    }
+    '/admin/_console/audits': {
+      id: '/admin/_console/audits'
+      path: '/audits'
+      fullPath: '/admin/audits'
+      preLoaderRoute: typeof AdminConsoleAuditsRouteImport
+      parentRoute: typeof AdminConsoleRoute
+    }
+    '/admin/_console/features': {
+      id: '/admin/_console/features'
+      path: '/features'
+      fullPath: '/admin/features'
+      preLoaderRoute: typeof AdminConsoleFeaturesRouteImport
+      parentRoute: typeof AdminConsoleRoute
+    }
+    '/admin/_console/profile': {
+      id: '/admin/_console/profile'
+      path: '/profile'
+      fullPath: '/admin/profile'
+      preLoaderRoute: typeof AdminConsoleProfileRouteImport
+      parentRoute: typeof AdminConsoleRoute
+    }
+    '/admin/_console/roles': {
+      id: '/admin/_console/roles'
+      path: '/roles'
+      fullPath: '/admin/roles'
+      preLoaderRoute: typeof AdminConsoleRolesRouteImport
+      parentRoute: typeof AdminConsoleRoute
+    }
+    '/admin/_console/settings': {
+      id: '/admin/_console/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminConsoleSettingsRouteImport
       parentRoute: typeof AdminConsoleRoute
     }
     '/admin/_console/subscriptions': {
@@ -865,12 +1202,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminConsoleSubscriptionsRouteImport
       parentRoute: typeof AdminConsoleRoute
     }
+    '/admin/_console/venue-types': {
+      id: '/admin/_console/venue-types'
+      path: '/venue-types'
+      fullPath: '/admin/venue-types'
+      preLoaderRoute: typeof AdminConsoleVenueTypesRouteImport
+      parentRoute: typeof AdminConsoleRoute
+    }
     '/v/$slug/': {
       id: '/v/$slug/'
       path: '/v/$slug'
       fullPath: '/v/$slug/'
       preLoaderRoute: typeof VSlugIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/menu/$itemId/': {
+      id: '/_authenticated/menu/$itemId/'
+      path: '/menu/$itemId'
+      fullPath: '/menu/$itemId/'
+      preLoaderRoute: typeof AuthenticatedMenuItemIdIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/menu/$itemId/edit': {
+      id: '/_authenticated/menu/$itemId/edit'
+      path: '/menu/$itemId/edit'
+      fullPath: '/menu/$itemId/edit'
+      preLoaderRoute: typeof AuthenticatedMenuItemIdEditRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
     '/admin/_console/packages/': {
       id: '/admin/_console/packages/'
@@ -884,6 +1242,20 @@ declare module '@tanstack/react-router' {
       path: '/packages/$packageId'
       fullPath: '/admin/packages/$packageId'
       preLoaderRoute: typeof AdminConsolePackagesPackageIdRouteImport
+      parentRoute: typeof AdminConsoleRoute
+    }
+    '/admin/_console/users/': {
+      id: '/admin/_console/users/'
+      path: '/users'
+      fullPath: '/admin/users/'
+      preLoaderRoute: typeof AdminConsoleUsersIndexRouteImport
+      parentRoute: typeof AdminConsoleRoute
+    }
+    '/admin/_console/users/$userId': {
+      id: '/admin/_console/users/$userId'
+      path: '/users/$userId'
+      fullPath: '/admin/users/$userId'
+      preLoaderRoute: typeof AdminConsoleUsersUserIdRouteImport
       parentRoute: typeof AdminConsoleRoute
     }
     '/admin/_console/venues/': {
@@ -900,6 +1272,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminConsoleVenuesVenueIdRouteImport
       parentRoute: typeof AdminConsoleRoute
     }
+    '/admin/_console/venues/deleted': {
+      id: '/admin/_console/venues/deleted'
+      path: '/venues/deleted'
+      fullPath: '/admin/venues/deleted'
+      preLoaderRoute: typeof AdminConsoleVenuesDeletedRouteImport
+      parentRoute: typeof AdminConsoleRoute
+    }
+    '/v/$slug/o/$token': {
+      id: '/v/$slug/o/$token'
+      path: '/v/$slug/o/$token'
+      fullPath: '/v/$slug/o/$token'
+      preLoaderRoute: typeof VSlugOTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/v/$slug/t/$code': {
       id: '/v/$slug/t/$code'
       path: '/v/$slug/t/$code'
@@ -911,47 +1297,63 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedAuditsRoute: typeof AuthenticatedAuditsRoute
+  AuthenticatedBoardRoute: typeof AuthenticatedBoardRoute
   AuthenticatedCallsRoute: typeof AuthenticatedCallsRoute
   AuthenticatedChangePasswordRoute: typeof AuthenticatedChangePasswordRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedLoyaltyRoute: typeof AuthenticatedLoyaltyRoute
-  AuthenticatedMenuRoute: typeof AuthenticatedMenuRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
-  AuthenticatedStaffRoute: typeof AuthenticatedStaffRoute
   AuthenticatedStationsRoute: typeof AuthenticatedStationsRoute
   AuthenticatedSubscriptionRoute: typeof AuthenticatedSubscriptionRoute
   AuthenticatedTablesRoute: typeof AuthenticatedTablesRoute
   AuthenticatedInvoicesInvoiceIdRoute: typeof AuthenticatedInvoicesInvoiceIdRoute
+  AuthenticatedMenuNewRoute: typeof AuthenticatedMenuNewRoute
   AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
   AuthenticatedOrdersNewRoute: typeof AuthenticatedOrdersNewRoute
   AuthenticatedSettingsProfileRoute: typeof AuthenticatedSettingsProfileRoute
   AuthenticatedSettingsSecurityRoute: typeof AuthenticatedSettingsSecurityRoute
   AuthenticatedSettingsSessionsRoute: typeof AuthenticatedSettingsSessionsRoute
+  AuthenticatedShiftsMineRoute: typeof AuthenticatedShiftsMineRoute
+  AuthenticatedStaffUserIdRoute: typeof AuthenticatedStaffUserIdRoute
   AuthenticatedInvoicesIndexRoute: typeof AuthenticatedInvoicesIndexRoute
+  AuthenticatedMenuIndexRoute: typeof AuthenticatedMenuIndexRoute
   AuthenticatedOrdersIndexRoute: typeof AuthenticatedOrdersIndexRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
+  AuthenticatedShiftsIndexRoute: typeof AuthenticatedShiftsIndexRoute
+  AuthenticatedStaffIndexRoute: typeof AuthenticatedStaffIndexRoute
+  AuthenticatedMenuItemIdEditRoute: typeof AuthenticatedMenuItemIdEditRoute
+  AuthenticatedMenuItemIdIndexRoute: typeof AuthenticatedMenuItemIdIndexRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAuditsRoute: AuthenticatedAuditsRoute,
+  AuthenticatedBoardRoute: AuthenticatedBoardRoute,
   AuthenticatedCallsRoute: AuthenticatedCallsRoute,
   AuthenticatedChangePasswordRoute: AuthenticatedChangePasswordRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedLoyaltyRoute: AuthenticatedLoyaltyRoute,
-  AuthenticatedMenuRoute: AuthenticatedMenuRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
-  AuthenticatedStaffRoute: AuthenticatedStaffRoute,
   AuthenticatedStationsRoute: AuthenticatedStationsRoute,
   AuthenticatedSubscriptionRoute: AuthenticatedSubscriptionRoute,
   AuthenticatedTablesRoute: AuthenticatedTablesRoute,
   AuthenticatedInvoicesInvoiceIdRoute: AuthenticatedInvoicesInvoiceIdRoute,
+  AuthenticatedMenuNewRoute: AuthenticatedMenuNewRoute,
   AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,
   AuthenticatedOrdersNewRoute: AuthenticatedOrdersNewRoute,
   AuthenticatedSettingsProfileRoute: AuthenticatedSettingsProfileRoute,
   AuthenticatedSettingsSecurityRoute: AuthenticatedSettingsSecurityRoute,
   AuthenticatedSettingsSessionsRoute: AuthenticatedSettingsSessionsRoute,
+  AuthenticatedShiftsMineRoute: AuthenticatedShiftsMineRoute,
+  AuthenticatedStaffUserIdRoute: AuthenticatedStaffUserIdRoute,
   AuthenticatedInvoicesIndexRoute: AuthenticatedInvoicesIndexRoute,
+  AuthenticatedMenuIndexRoute: AuthenticatedMenuIndexRoute,
   AuthenticatedOrdersIndexRoute: AuthenticatedOrdersIndexRoute,
   AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
+  AuthenticatedShiftsIndexRoute: AuthenticatedShiftsIndexRoute,
+  AuthenticatedStaffIndexRoute: AuthenticatedStaffIndexRoute,
+  AuthenticatedMenuItemIdEditRoute: AuthenticatedMenuItemIdEditRoute,
+  AuthenticatedMenuItemIdIndexRoute: AuthenticatedMenuItemIdIndexRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
@@ -959,20 +1361,40 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 )
 
 interface AdminConsoleRouteChildren {
+  AdminConsoleAdminsRoute: typeof AdminConsoleAdminsRoute
+  AdminConsoleAuditsRoute: typeof AdminConsoleAuditsRoute
+  AdminConsoleFeaturesRoute: typeof AdminConsoleFeaturesRoute
+  AdminConsoleProfileRoute: typeof AdminConsoleProfileRoute
+  AdminConsoleRolesRoute: typeof AdminConsoleRolesRoute
+  AdminConsoleSettingsRoute: typeof AdminConsoleSettingsRoute
   AdminConsoleSubscriptionsRoute: typeof AdminConsoleSubscriptionsRoute
+  AdminConsoleVenueTypesRoute: typeof AdminConsoleVenueTypesRoute
   AdminConsoleIndexRoute: typeof AdminConsoleIndexRoute
   AdminConsolePackagesPackageIdRoute: typeof AdminConsolePackagesPackageIdRoute
+  AdminConsoleUsersUserIdRoute: typeof AdminConsoleUsersUserIdRoute
   AdminConsoleVenuesVenueIdRoute: typeof AdminConsoleVenuesVenueIdRoute
+  AdminConsoleVenuesDeletedRoute: typeof AdminConsoleVenuesDeletedRoute
   AdminConsolePackagesIndexRoute: typeof AdminConsolePackagesIndexRoute
+  AdminConsoleUsersIndexRoute: typeof AdminConsoleUsersIndexRoute
   AdminConsoleVenuesIndexRoute: typeof AdminConsoleVenuesIndexRoute
 }
 
 const AdminConsoleRouteChildren: AdminConsoleRouteChildren = {
+  AdminConsoleAdminsRoute: AdminConsoleAdminsRoute,
+  AdminConsoleAuditsRoute: AdminConsoleAuditsRoute,
+  AdminConsoleFeaturesRoute: AdminConsoleFeaturesRoute,
+  AdminConsoleProfileRoute: AdminConsoleProfileRoute,
+  AdminConsoleRolesRoute: AdminConsoleRolesRoute,
+  AdminConsoleSettingsRoute: AdminConsoleSettingsRoute,
   AdminConsoleSubscriptionsRoute: AdminConsoleSubscriptionsRoute,
+  AdminConsoleVenueTypesRoute: AdminConsoleVenueTypesRoute,
   AdminConsoleIndexRoute: AdminConsoleIndexRoute,
   AdminConsolePackagesPackageIdRoute: AdminConsolePackagesPackageIdRoute,
+  AdminConsoleUsersUserIdRoute: AdminConsoleUsersUserIdRoute,
   AdminConsoleVenuesVenueIdRoute: AdminConsoleVenuesVenueIdRoute,
+  AdminConsoleVenuesDeletedRoute: AdminConsoleVenuesDeletedRoute,
   AdminConsolePackagesIndexRoute: AdminConsolePackagesIndexRoute,
+  AdminConsoleUsersIndexRoute: AdminConsoleUsersIndexRoute,
   AdminConsoleVenuesIndexRoute: AdminConsoleVenuesIndexRoute,
 }
 
@@ -984,12 +1406,14 @@ interface AdminRouteChildren {
   AdminConsoleRoute: typeof AdminConsoleRouteWithChildren
   AdminChangePasswordRoute: typeof AdminChangePasswordRoute
   AdminLoginRoute: typeof AdminLoginRoute
+  AdminSetPasswordRoute: typeof AdminSetPasswordRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminConsoleRoute: AdminConsoleRouteWithChildren,
   AdminChangePasswordRoute: AdminChangePasswordRoute,
   AdminLoginRoute: AdminLoginRoute,
+  AdminSetPasswordRoute: AdminSetPasswordRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
@@ -1011,6 +1435,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   VSlugIndexRoute: VSlugIndexRoute,
+  VSlugOTokenRoute: VSlugOTokenRoute,
   VSlugTCodeRoute: VSlugTCodeRoute,
 }
 export const routeTree = rootRouteImport

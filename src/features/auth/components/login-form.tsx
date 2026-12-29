@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
+import { ArrowLeft, Building2, KeyRound, LogIn, Mail, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -13,13 +14,13 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
 } from '@/components/ui/input-otp'
 import { getApiErrorMessage, isCaptchaRequired, statusOf } from '@/lib/api-error'
+import { IconInput, PasswordInput } from '@/features/auth/components/auth-input'
 import { DevCaptcha } from '@/features/auth/components/dev-captcha'
 import { OAuthButtons } from '@/features/auth/components/oauth-buttons'
 import {
@@ -157,9 +158,10 @@ export function LoginForm() {
                 <FormLabel>{useRecoveryCode ? 'Recovery code' : 'Verification code'}</FormLabel>
                 <FormControl>
                   {useRecoveryCode ? (
-                    <Input
+                    <IconInput
+                      icon={KeyRound}
                       autoComplete="one-time-code"
-                      placeholder="xxxx-xxxx"
+                      placeholder="e.g. abcd-1234"
                       {...field}
                     />
                   ) : (
@@ -168,10 +170,11 @@ export function LoginForm() {
                       value={field.value}
                       onChange={field.onChange}
                       containerClassName="justify-center"
+                      autoFocus
                     >
                       <InputOTPGroup>
                         {Array.from({ length: 6 }).map((_, i) => (
-                          <InputOTPSlot key={i} index={i} />
+                          <InputOTPSlot key={i} index={i} className="h-12 w-12 text-base" />
                         ))}
                       </InputOTPGroup>
                     </InputOTP>
@@ -182,7 +185,8 @@ export function LoginForm() {
             )}
           />
 
-          <Button type="submit" className="w-full" disabled={verifying}>
+          <Button type="submit" size="lg" className="h-12 w-full" disabled={verifying}>
+            <ShieldCheck />
             {verifying ? 'Verifying…' : 'Verify'}
           </Button>
 
@@ -199,9 +203,10 @@ export function LoginForm() {
             </button>
             <button
               type="button"
-              className="text-muted-foreground underline-offset-4 hover:underline"
+              className="inline-flex items-center gap-1 text-muted-foreground underline-offset-4 hover:underline"
               onClick={cancelMfa}
             >
+              <ArrowLeft className="h-3.5 w-3.5" />
               Back to sign in
             </button>
           </div>
@@ -214,7 +219,7 @@ export function LoginForm() {
   return (
     <div className="space-y-6">
       <Form {...form}>
-        <form onSubmit={onSubmitCredentials} className="space-y-4">
+        <form onSubmit={onSubmitCredentials} className="space-y-5" noValidate>
           <FormField
             control={form.control}
             name="venue_slug"
@@ -222,7 +227,8 @@ export function LoginForm() {
               <FormItem>
                 <FormLabel>Venue</FormLabel>
                 <FormControl>
-                  <Input
+                  <IconInput
+                    icon={Building2}
                     placeholder="your-venue"
                     autoComplete="organization"
                     autoCapitalize="none"
@@ -241,7 +247,8 @@ export function LoginForm() {
               <FormItem>
                 <FormLabel>Email</FormLabel>
                 <FormControl>
-                  <Input
+                  <IconInput
+                    icon={Mail}
                     type="email"
                     placeholder="you@venue.com"
                     autoComplete="email"
@@ -268,9 +275,8 @@ export function LoginForm() {
                   </Link>
                 </div>
                 <FormControl>
-                  <Input
-                    type="password"
-                    placeholder="••••••••••••"
+                  <PasswordInput
+                    placeholder="Your password"
                     autoComplete="current-password"
                     {...field}
                   />
@@ -303,7 +309,8 @@ export function LoginForm() {
             />
           )}
 
-          <Button type="submit" className="w-full" disabled={submitting}>
+          <Button type="submit" size="lg" className="h-12 w-full" disabled={submitting}>
+            <LogIn />
             {submitting ? 'Signing in…' : 'Sign in'}
           </Button>
         </form>

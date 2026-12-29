@@ -4,6 +4,12 @@ import { queryKeys } from '@/lib/query-keys'
 import { orderService } from '../api/order.service'
 import type { OrderFilter, ServeTiming, TicketStatus } from '../interfaces'
 
+/**
+ * Changes arrive over the live stream. This slow refresh covers a phone whose
+ * connection dropped without noticing.
+ */
+const LIVE_FALLBACK_MS = 45_000
+
 export function useOrders(filter: OrderFilter = {}, enabled = true) {
   return useQuery({
     queryKey: queryKeys.orders.list(filter),
@@ -25,8 +31,8 @@ function useInvalidateOrders() {
   const qc = useQueryClient()
   return (id?: string) => {
     qc.invalidateQueries({ queryKey: queryKeys.orders.all })
-    qc.invalidateQueries({ queryKey: queryKeys.orders.tickets() })
-    qc.invalidateQueries({ queryKey: queryKeys.orders.myTickets })
+    qc.invalidateQueries({ queryKey: queryKeys.orders.allTickets })
+    qc.invalidateQueries({ queryKey: queryKeys.tables.all })
     if (id) qc.invalidateQueries({ queryKey: queryKeys.orders.detail(id) })
   }
 }
@@ -48,10 +54,36 @@ export function useCancelOrder() {
   })
 }
 
-export function useTickets(params: { status?: TicketStatus; station_id?: string } = {}) {
+export function useReleaseOrder() {
+  const invalidate = useInvalidateOrders()
+  return useMutation({
+    mutationFn: (id: string) => orderService.release(id),
+    onSuccess: (order) => invalidate(order.id),
+  })
+}
+
+export function useTickets(params: { status?: string; station_id?: string } = {}) {
   return useQuery({
     queryKey: queryKeys.orders.tickets(params),
     queryFn: () => orderService.listTickets(params),
+    refetchInterval: LIVE_FALLBACK_MS,
+  })
+}
+
+export function useBoard() {
+  return useQuery({
+    queryKey: queryKeys.orders.board,
+    queryFn: orderService.board,
+    refetchInterval: LIVE_FALLBACK_MS,
+  })
+}
+
+export function useSetTicketStation() {
+  const invalidate = useInvalidateOrders()
+  return useMutation({
+    mutationFn: ({ id, stationId }: { id: string; stationId: string }) =>
+      orderService.setTicketStation(id, stationId),
+    onSuccess: () => invalidate(),
   })
 }
 
@@ -59,6 +91,7 @@ export function useMyTickets() {
   return useQuery({
     queryKey: queryKeys.orders.myTickets,
     queryFn: orderService.myTickets,
+    refetchInterval: LIVE_FALLBACK_MS,
   })
 }
 
@@ -85,13 +118,7 @@ export function useCalls(all = false, enabled = true) {
     queryKey: all ? [...queryKeys.orders.calls, 'all'] : queryKeys.orders.calls,
     queryFn: () => orderService.listCalls(all),
     enabled,
-  })
-}
-
-export function useMyCalls() {
-  return useQuery({
-    queryKey: queryKeys.orders.myCalls,
-    queryFn: orderService.myCalls,
+    refetchInterval: LIVE_FALLBACK_MS,
   })
 }
 
@@ -100,7 +127,6 @@ function useInvalidateCalls() {
   const qc = useQueryClient()
   return () => {
     qc.invalidateQueries({ queryKey: queryKeys.orders.calls })
-    qc.invalidateQueries({ queryKey: queryKeys.orders.myCalls })
   }
 }
 
@@ -125,6 +151,8 @@ export function useWaiterAvailability(enabled: boolean) {
     queryKey: queryKeys.orders.availability,
     queryFn: () => orderService.getWaiterAvailability(),
     enabled,
+    // A rostered shift starts and ends by itself, with nothing on screen to tell.
+    refetchInterval: 60_000,
   })
 }
 
@@ -141,6 +169,11 @@ export function useSetWaiterAvailability() {
     },
     onError: (_err, _available, context) =>
       queryClient.setQueryData(queryKey, context?.previous),
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+    onSettled: () => {
+      // Going on shift hands out whatever was waiting for a waiter.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.allTickets })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.calls })
+      return queryClient.invalidateQueries({ queryKey })
+    },
   })
 }

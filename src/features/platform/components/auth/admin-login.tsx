@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
-import { Clock, LogIn } from 'lucide-react'
+import { Clock, LogIn, Mail } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -13,7 +13,8 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
+import { IconInput, PasswordInput } from '@/features/auth/components/auth-input'
+import { AuthLayout } from '@/features/auth/components/auth-layout'
 import {
   useForgetPlatformData,
   usePlatformLogin,
@@ -24,7 +25,6 @@ import {
 } from '@/features/platform/schemas/platform.schema'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { useAppSelector } from '@/store/store.hooks'
-import { ConsoleGate } from './console-gate'
 
 export function AdminLogin() {
   useForgetPlatformData()
@@ -47,15 +47,16 @@ export function AdminLogin() {
   })
 
   return (
-    <ConsoleGate
-      title="Sign in to the platform console"
+    <AuthLayout
+      plane="platform"
+      title="Sign in to the console"
       description="Manage venues, packages and subscriptions across Tavola."
       footer={
         <>
           Signing in to a venue?{' '}
           <Link
             to="/sign-in"
-            className="rounded-sm font-medium text-champagne underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-champagne"
+            className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             Go to the venue sign-in
           </Link>
@@ -65,14 +66,14 @@ export function AdminLogin() {
       {expired && (
         <p
           role="status"
-          className="mb-4 flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-sm"
+          className="mb-6 flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-sm"
         >
           <Clock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
           Your session has ended. Sign in again to continue.
         </p>
       )}
       <Form {...form}>
-        <form onSubmit={onSubmit} className="space-y-4" noValidate>
+        <form onSubmit={onSubmit} className="space-y-5" noValidate>
           <FormField
             control={form.control}
             name="email"
@@ -80,7 +81,14 @@ export function AdminLogin() {
               <FormItem>
                 <FormLabel>Work email</FormLabel>
                 <FormControl>
-                  <Input type="email" autoComplete="username" autoFocus {...field} />
+                  <IconInput
+                    icon={Mail}
+                    type="email"
+                    autoComplete="username"
+                    placeholder="you@tavola.com"
+                    autoFocus
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -93,17 +101,21 @@ export function AdminLogin() {
               <FormItem>
                 <FormLabel>Password</FormLabel>
                 <FormControl>
-                  <Input type="password" autoComplete="current-password" {...field} />
+                  <PasswordInput
+                    autoComplete="current-password"
+                    placeholder="Your password"
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-          <Button type="submit" className="w-full" disabled={login.isPending}>
+          <Button type="submit" size="lg" className="h-12 w-full" disabled={login.isPending}>
             <LogIn /> {login.isPending ? 'Signing in…' : 'Sign in'}
           </Button>
         </form>
       </Form>
-    </ConsoleGate>
+    </AuthLayout>
   )
 }

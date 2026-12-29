@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, type UseFormReturn } from 'react-hook-form'
 import { Copy, KeyRound, ShieldCheck, ShieldOff } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -29,11 +29,11 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getApiErrorMessage, statusOf } from '@/lib/api-error'
+import { PasswordInput } from '@/features/auth/components/auth-input'
 import {
   useMfaConfirm,
   useMfaDisable,
@@ -41,6 +41,7 @@ import {
   useMfaStatus,
   useRegenerateRecoveryCodes,
 } from '@/features/auth/hooks/use-auth'
+import { accountErrorCode } from '@/features/auth/lib/account-errors'
 import {
   mfaCodeSchema,
   passwordConfirmSchema,
@@ -56,6 +57,19 @@ async function copy(text: string, what: string) {
   } catch {
     toast.error('Copy failed — select and copy manually')
   }
+}
+
+/** A wrong password belongs under the field; anything else is a toast. */
+function showPasswordError(
+  form: UseFormReturn<PasswordConfirmValues>,
+  err: unknown,
+  fallback: string,
+) {
+  if (accountErrorCode(err) === 'wrong_password') {
+    form.setError('password', { message: 'That password is incorrect' }, { shouldFocus: true })
+    return
+  }
+  toast.error(getApiErrorMessage(err, fallback))
 }
 
 export function MfaSection() {
@@ -118,7 +132,7 @@ export function MfaSection() {
       disableForm.reset()
       toast.success('Two-factor authentication disabled')
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Could not disable MFA'))
+      showPasswordError(disableForm, err, 'Could not disable MFA')
     }
   })
 
@@ -130,7 +144,7 @@ export function MfaSection() {
       setRecoveryCodes(result.recovery_codes)
       toast.success('New recovery codes generated')
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Could not regenerate recovery codes'))
+      showPasswordError(regenForm, err, 'Could not regenerate recovery codes')
     }
   })
 
@@ -301,7 +315,7 @@ export function MfaSection() {
               </span>
             ))}
           </div>
-          <DialogFooter>
+          <DialogFooter className='gap-2 sm:gap-0'>
             <Button
               variant="outline"
               onClick={() =>
@@ -342,9 +356,9 @@ export function MfaSection() {
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input
-                        type="password"
+                      <PasswordInput
                         autoComplete="current-password"
+                        placeholder="Your password"
                         {...field}
                       />
                     </FormControl>
@@ -352,12 +366,13 @@ export function MfaSection() {
                   </FormItem>
                 )}
               />
-              <DialogFooter>
+              <DialogFooter className='gap-2 sm:gap-0'>
                 <Button
                   type="submit"
                   variant="destructive"
                   disabled={disable.isPending}
                 >
+                  <ShieldOff className="h-4 w-4" />
                   {disable.isPending ? 'Disabling…' : 'Disable MFA'}
                 </Button>
               </DialogFooter>
@@ -391,9 +406,9 @@ export function MfaSection() {
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input
-                        type="password"
+                      <PasswordInput
                         autoComplete="current-password"
+                        placeholder="Your password"
                         {...field}
                       />
                     </FormControl>
@@ -401,8 +416,9 @@ export function MfaSection() {
                   </FormItem>
                 )}
               />
-              <DialogFooter>
+              <DialogFooter className='gap-2 sm:gap-0'>
                 <Button type="submit" disabled={regenerate.isPending}>
+                  <KeyRound className="h-4 w-4" />
                   {regenerate.isPending ? 'Generating…' : 'Regenerate'}
                 </Button>
               </DialogFooter>

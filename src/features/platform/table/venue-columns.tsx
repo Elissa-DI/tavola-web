@@ -4,10 +4,12 @@ import { ArrowRight } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/features/platform/components/shared/status-badge'
+import { VenueActions } from '@/features/platform/components/venues/venue-actions'
 import { VenueStatusActions } from '@/features/platform/components/venues/venue-status-actions'
 import type { PlatformVenue } from '@/features/platform/interfaces'
 import { formatDate } from '@/features/platform/lib/format'
-import { VENUE_STATUS_META, VENUE_TYPE_META } from '@/features/platform/lib/meta'
+import { VENUE_STATUS_META } from '@/features/platform/lib/meta'
+import { VenueTypeIcon, VenueTypeName } from '@/features/platform/lib/venue-types'
 
 export interface VenueRow {
   venue: PlatformVenue
@@ -23,11 +25,10 @@ export const venueColumns: ColumnDef<VenueRow>[] = [
     header: 'Venue',
     cell: ({ row }) => {
       const { venue } = row.original
-      const { icon: Icon } = VENUE_TYPE_META[venue.type]
       return (
         <div className="flex items-center gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Icon className="h-4 w-4" aria-hidden />
+            <VenueTypeIcon type={venue.type} className="h-4 w-4" />
           </span>
           <div className="min-w-36">
             <Link
@@ -47,7 +48,7 @@ export const venueColumns: ColumnDef<VenueRow>[] = [
   {
     id: 'type',
     header: 'Type',
-    cell: ({ row }) => VENUE_TYPE_META[row.original.venue.type].label,
+    cell: ({ row }) => <VenueTypeName type={row.original.venue.type} />,
   },
   {
     id: 'package',
@@ -85,6 +86,7 @@ export const venueColumns: ColumnDef<VenueRow>[] = [
         // The row itself opens the venue.
         <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
           <VenueStatusActions venue={venue} compact />
+          <VenueActions venue={venue} compact />
           <Button asChild size="icon" variant="ghost" title="Open">
             <Link
               to="/admin/venues/$venueId"

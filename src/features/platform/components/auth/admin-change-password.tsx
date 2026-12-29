@@ -13,7 +13,8 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/features/auth/components/auth-input'
+import { AuthLayout } from '@/features/auth/components/auth-layout'
 import { PasswordChecklist } from '@/features/auth/components/password-checklist'
 import {
   changePasswordSchema,
@@ -25,12 +26,26 @@ import {
 } from '@/features/platform/hooks/use-platform-auth'
 import { getApiErrorMessage, statusOf } from '@/lib/api-error'
 import { useAppSelector } from '@/store/store.hooks'
-import { ConsoleGate } from './console-gate'
 
 const FIELDS = [
-  { name: 'current_password', label: 'Current password', autoComplete: 'current-password' },
-  { name: 'new_password', label: 'New password', autoComplete: 'new-password' },
-  { name: 'confirm_password', label: 'Confirm new password', autoComplete: 'new-password' },
+  {
+    name: 'current_password',
+    label: 'Current password',
+    autoComplete: 'current-password',
+    placeholder: 'Your current password',
+  },
+  {
+    name: 'new_password',
+    label: 'New password',
+    autoComplete: 'new-password',
+    placeholder: 'At least 12 characters',
+  },
+  {
+    name: 'confirm_password',
+    label: 'Confirm new password',
+    autoComplete: 'new-password',
+    placeholder: 'Type it again',
+  },
 ] as const
 
 export function AdminChangePassword() {
@@ -48,7 +63,7 @@ export function AdminChangePassword() {
       await change.mutateAsync({ current_password, new_password })
       toast.success('Password changed. Sign in with your new password.')
     } catch (err) {
-      if (statusOf(err) === 401) {
+      if (statusOf(err) === 422) {
         form.setError(
           'current_password',
           { message: 'That is not your current password' },
@@ -61,7 +76,8 @@ export function AdminChangePassword() {
   })
 
   return (
-    <ConsoleGate
+    <AuthLayout
+      plane="platform"
       title={mustChange ? 'Choose your own password' : 'Change your password'}
       description={
         mustChange
@@ -72,14 +88,13 @@ export function AdminChangePassword() {
         mustChange ? (
           <Button
             variant="link"
-            className="text-champagne"
             disabled={signOut.isPending}
             onClick={() => signOut.mutate()}
           >
             <LogOut /> Sign out
           </Button>
         ) : (
-          <Button asChild variant="link" className="text-champagne">
+          <Button asChild variant="link">
             <Link to="/admin">
               <ArrowLeft /> Back to the console
             </Link>
@@ -88,8 +103,8 @@ export function AdminChangePassword() {
       }
     >
       <Form {...form}>
-        <form onSubmit={onSubmit} className="space-y-4" noValidate>
-          {FIELDS.map(({ name, label, autoComplete }) => (
+        <form onSubmit={onSubmit} className="space-y-5" noValidate>
+          {FIELDS.map(({ name, label, autoComplete, placeholder }) => (
             <FormField
               key={name}
               control={form.control}
@@ -98,7 +113,11 @@ export function AdminChangePassword() {
                 <FormItem>
                   <FormLabel>{label}</FormLabel>
                   <FormControl>
-                    <Input type="password" autoComplete={autoComplete} {...field} />
+                    <PasswordInput
+                      autoComplete={autoComplete}
+                      placeholder={placeholder}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                   {name === 'new_password' && <PasswordChecklist value={field.value} />}
@@ -106,11 +125,11 @@ export function AdminChangePassword() {
               )}
             />
           ))}
-          <Button type="submit" className="w-full" disabled={change.isPending}>
+          <Button type="submit" size="lg" className="h-12 w-full" disabled={change.isPending}>
             <KeyRound /> {change.isPending ? 'Changing…' : 'Change password'}
           </Button>
         </form>
       </Form>
-    </ConsoleGate>
+    </AuthLayout>
   )
 }

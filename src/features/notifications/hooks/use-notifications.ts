@@ -17,25 +17,19 @@ export function useUnreadCount(): number {
   return (data ?? []).filter((n) => !n.read_at).length
 }
 
-export function useMarkNotificationRead() {
+/** Marks notifications read at once on screen, then on the server. */
+export function useMarkNotificationsRead() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => notificationsService.markRead(id),
-    onMutate: async (id) => {
+    mutationFn: (ids: string[]) => notificationsService.markRead(ids),
+    onMutate: async (ids) => {
       await qc.cancelQueries({ queryKey: queryKeys.notifications.all })
-      const prev = qc.getQueryData<NotificationItem[]>(queryKeys.notifications.all)
+      const now = new Date().toISOString()
       qc.setQueryData<NotificationItem[]>(queryKeys.notifications.all, (old) =>
-        (old ?? []).map((n) =>
-          n.id === id ? { ...n, read_at: new Date().toISOString() } : n,
-        ),
+        old?.map((n) => (ids.includes(n.id) && !n.read_at ? { ...n, read_at: now } : n)),
       )
-      return { prev }
     },
-    onError: (_e, _id, ctx) => {
-      if (ctx?.prev) qc.setQueryData(queryKeys.notifications.all, ctx.prev)
-    },
-    onSettled: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.notifications.all })
-    },
+    // Also puts the truth back when the request failed.
+    onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.notifications.all }),
   })
 }

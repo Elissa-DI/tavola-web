@@ -1,8 +1,6 @@
 import { ArrowRightLeft } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
 
-import { useConfirm } from '@/components/confirm-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -15,15 +13,11 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { ErrorState } from '@/features/platform/components/shared/screen-state'
-import {
-  useFeatureCatalog,
-  useSetPackageFeature,
-} from '@/features/platform/hooks/use-platform-packages'
+import { useFeatureToggle } from '@/features/platform/hooks/use-feature-toggle'
+import { useFeatureCatalog } from '@/features/platform/hooks/use-platform-packages'
 import type { FeatureDef, PlatformPackage } from '@/features/platform/interfaces'
 import { groupByCategory } from '@/features/platform/lib/features'
-import { plural } from '@/features/platform/lib/format'
 import { categoryLabel, featureIcon } from '@/features/platform/lib/meta'
-import { getApiErrorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/utils'
 import { MoveFeatureDialog } from './move-feature-dialog'
 
@@ -103,36 +97,10 @@ function FeatureRow({
   venueCount: number | undefined
   onMove: () => void
 }) {
-  const confirm = useConfirm()
-  const setFeature = useSetPackageFeature(pkg.id)
-
+  const { toggle, pending } = useFeatureToggle(pkg, feature, venueCount)
   const core = feature.kind === 'core'
   const included = core || pkg.features.includes(feature.key)
   const Icon = featureIcon(feature.key)
-
-  const toggle = async (on: boolean) => {
-    if (!on) {
-      const ok = await confirm({
-        title: `Remove ${feature.name} from ${pkg.name}?`,
-        description: venueCount
-          ? `${plural(venueCount, 'venue is', 'venues are')} on this package. They lose the feature right away unless it was granted to them individually.`
-          : 'No venue is on this package, so nobody loses the feature today.',
-        confirmLabel: 'Remove feature',
-        tone: 'destructive',
-      })
-      if (!ok) return
-    }
-    try {
-      await setFeature.mutateAsync({ feature: feature.key, op: on ? 'add' : 'remove' })
-      toast.success(
-        on
-          ? `${feature.name} added to ${pkg.name}`
-          : `${feature.name} removed from ${pkg.name}`,
-      )
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, `Could not update ${feature.name}`))
-    }
-  }
 
   return (
     <li className="flex items-center gap-3 py-3">
@@ -167,7 +135,7 @@ function FeatureRow({
           )}
           <Switch
             checked={included}
-            disabled={setFeature.isPending}
+            disabled={pending}
             onCheckedChange={(on) => void toggle(on)}
             aria-label={`Include ${feature.name}`}
           />

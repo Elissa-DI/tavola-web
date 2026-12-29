@@ -75,10 +75,10 @@ export function TableStateDialog({ open, onOpenChange, table }: TableStateDialog
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>State</Label>
+            <Label htmlFor="table-state">State</Label>
             <Select value={state} onValueChange={(v) => setState_(v as TableState)}>
-              <SelectTrigger>
-                <SelectValue />
+              <SelectTrigger id="table-state">
+                <SelectValue placeholder="Choose a state" />
               </SelectTrigger>
               <SelectContent>
                 {TABLE_STATES.map((s) => (

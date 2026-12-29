@@ -16,14 +16,10 @@ export const Route = createFileRoute('/admin/_console/subscriptions')({
 
 function SubscriptionsPage() {
   const { state } = Route.useSearch()
-  const navigate = Route.useNavigate()
   return (
     <>
       <Seo title="Subscriptions · Platform" noindex />
-      <SubscriptionsScreen
-        state={state}
-        onStateChange={(next) => void navigate({ search: { state: next }, replace: true })}
-      />
+      <SubscriptionsScreen key={state} initialState={state} />
     </>
   )
 }

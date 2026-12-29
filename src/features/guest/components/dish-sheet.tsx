@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { formatCents } from '@/features/menu/lib/money'
 import { cn } from '@/lib/utils'
+import { DishOptions } from '@/features/orders/components/dish-options'
+import type { CartLine } from '@/features/orders/schemas/order.schema'
 import type { GuestMenuItem } from '../interfaces'
 import { SAFE_BOTTOM } from '../lib/layout'
 import { modifierRule, priceOf } from '../lib/menu'
@@ -34,10 +36,56 @@ function TagList({ tags }: { tags: MenuTag[] }) {
   )
 }
 
-function DishDetails({ item }: { item: GuestMenuItem }) {
+/** Photo, name, price, story and dietary tags. */
+function DishIntro({ item }: { item: GuestMenuItem }) {
   const price = priceOf(item)
   const diets = dietsOf(item)
+  return (
+    <>
+      <DishImage src={item.image_url} alt={item.name} className="aspect-[16/10] w-full" />
+      <div className="px-6 pt-6">
+        <SheetTitle className="text-balance break-words pr-12 text-2xl font-medium leading-tight">
+          {item.name}
+        </SheetTitle>
+        <p className="mt-1 text-lg tabular-nums text-primary">
+          {price.from && 'from '}
+          {price.text}
+        </p>
+        {!item.available && <p className="mt-2 font-medium">Not available at the moment</p>}
+        <SheetDescription
+          className={cn(
+            'mt-3 whitespace-pre-line text-base leading-relaxed text-foreground',
+            !item.description && 'sr-only',
+          )}
+        >
+          {item.description || 'Price, options and allergens for this dish.'}
+        </SheetDescription>
+        {diets.length > 0 && (
+          <div className="mt-5">
+            <TagList tags={diets} />
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
+
+function Allergens({ item }: { item: GuestMenuItem }) {
   const allergens = allergensOf(item)
+  return (
+    <Group title="Allergens">
+      {allergens.length > 0 && <TagList tags={allergens} />}
+      <p className={cn('text-muted-foreground', allergens.length > 0 && 'mt-3')}>
+        {allergens.length > 0
+          ? 'If you have an allergy, tell your waiter before you order.'
+          : 'None are listed for this dish. If you have an allergy, ask your waiter before you order.'}
+      </p>
+    </Group>
+  )
+}
+
+/** The dish for reading only: no table, or it is sold out. */
+function DishDetails({ item }: { item: GuestMenuItem }) {
   const variants = item.variants ?? []
   const groups = (item.modifier_groups ?? []).filter((g) => (g.modifiers ?? []).length > 0)
   const money = (cents: number) => formatCents(cents, item.currency)
@@ -50,33 +98,8 @@ function DishDetails({ item }: { item: GuestMenuItem }) {
       tabIndex={0}
       className="overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
-      <DishImage src={item.image_url} alt={item.name} className="aspect-[16/10] w-full" />
-      <div className={cn('px-6 pt-6', SAFE_BOTTOM)}>
-        <SheetTitle className="text-balance break-words pr-12 text-2xl font-medium leading-tight">
-          {item.name}
-        </SheetTitle>
-        <p className="mt-1 text-lg tabular-nums text-primary">
-          {price.from && 'from '}
-          {price.text}
-        </p>
-        {!item.available && (
-          <p className="mt-2 font-medium">Not available at the moment</p>
-        )}
-        <SheetDescription
-          className={cn(
-            'mt-3 whitespace-pre-line text-base leading-relaxed text-foreground',
-            !item.description && 'sr-only',
-          )}
-        >
-          {item.description || 'Price, options and allergens for this dish.'}
-        </SheetDescription>
-
-        {diets.length > 0 && (
-          <div className="mt-5">
-            <TagList tags={diets} />
-          </div>
-        )}
-
+      <DishIntro item={item} />
+      <div className={cn('px-6', SAFE_BOTTOM)}>
         {variants.length > 0 && (
           <Group title="Served as">
             <ul className="space-y-2">
@@ -116,14 +139,7 @@ function DishDetails({ item }: { item: GuestMenuItem }) {
           </p>
         )}
 
-        <Group title="Allergens">
-          {allergens.length > 0 && <TagList tags={allergens} />}
-          <p className={cn('text-muted-foreground', allergens.length > 0 && 'mt-3')}>
-            {allergens.length > 0
-              ? 'If you have an allergy, tell your waiter before you order.'
-              : 'None are listed for this dish. If you have an allergy, ask your waiter before you order.'}
-          </p>
-        </Group>
+        <Allergens item={item} />
       </div>
     </div>
   )
@@ -134,12 +150,35 @@ interface DishSheetProps {
   item: GuestMenuItem | null
   open: boolean
   onClose: () => void
+  /** Present when the guest can order from here. */
+  onAdd?: (line: CartLine) => void
+  /** The cart line whose choices are made again. */
+  repairing?: CartLine | null
 }
 
-export function DishSheet({ item, open, onClose }: DishSheetProps) {
+export function DishSheet({ item, open, onClose, onAdd, repairing }: DishSheetProps) {
   return (
     <GuestSheet open={open} onOpenChange={(next) => !next && onClose()}>
-      {item && <DishDetails item={item} />}
+      {item &&
+        (onAdd && item.available ? (
+          <DishOptions
+            key={repairing?.uid ?? item.id}
+            dish={item}
+            allowStandard={false}
+            noteMax={200}
+            notePlaceholder="No onions, sauce on the side…"
+            initial={repairing ?? undefined}
+            footerClassName={SAFE_BOTTOM}
+            onAdd={onAdd}
+          >
+            <DishIntro item={item} />
+            <div className="px-6">
+              <Allergens item={item} />
+            </div>
+          </DishOptions>
+        ) : (
+          <DishDetails item={item} />
+        ))}
     </GuestSheet>
   )
 }

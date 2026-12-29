@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, MailCheck, Plus } from 'lucide-react'
+import { ArrowRight, Check, MailCheck, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -25,25 +25,18 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
   DetailItem,
   DetailList,
 } from '@/features/platform/components/shared/detail-list'
 import { useCreateVenue } from '@/features/platform/hooks/use-platform-venues'
-import { type CreateVenueResult, VENUE_TYPES } from '@/features/platform/interfaces'
-import { VENUE_TYPE_META } from '@/features/platform/lib/meta'
+import type { CreateVenueResult } from '@/features/platform/interfaces'
 import {
   venueDefaults,
   type VenueFormValues,
   venueSchema,
 } from '@/features/platform/schemas/platform.schema'
 import { getApiErrorMessage } from '@/lib/api-error'
+import { VenueTypeSelect } from './venue-type-select'
 
 interface VenueFormDialogProps {
   open: boolean
@@ -122,20 +115,7 @@ function FormStep({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Type</FormLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {VENUE_TYPES.map((type) => (
-                        <SelectItem key={type} value={type}>
-                          {VENUE_TYPE_META[type].label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <VenueTypeSelect value={field.value} onChange={field.onChange} />
                   <FormMessage />
                 </FormItem>
               )}
@@ -170,7 +150,7 @@ function FormStep({
                 <FormItem>
                   <FormLabel>Owner first name (optional)</FormLabel>
                   <FormControl>
-                    <Input autoComplete="off" {...field} />
+                    <Input autoComplete="off" placeholder="Giulia" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -183,7 +163,7 @@ function FormStep({
                 <FormItem>
                   <FormLabel>Owner last name (optional)</FormLabel>
                   <FormControl>
-                    <Input autoComplete="off" {...field} />
+                    <Input autoComplete="off" placeholder="Rossi" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -192,7 +172,7 @@ function FormStep({
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button type="button" variant="outline" onClick={onCancel}>
-              Cancel
+              <X /> Cancel
             </Button>
             <Button type="submit" disabled={create.isPending}>
               <Plus /> {create.isPending ? 'Creating…' : 'Create venue'}
@@ -243,7 +223,7 @@ function CreatedStep({
       </p>
       <DialogFooter className="gap-2 sm:gap-0">
         <Button variant="outline" onClick={onDone}>
-          Done
+          <Check /> Done
         </Button>
         <Button asChild>
           <Link

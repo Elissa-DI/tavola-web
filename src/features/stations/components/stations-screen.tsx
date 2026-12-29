@@ -8,12 +8,13 @@ import { PageHeader } from '@/components/page-header'
 import { StatGrid } from '@/components/stats'
 import { Button } from '@/components/ui/button'
 import { useItems } from '@/features/menu'
+import { StarterButton } from '@/features/starter'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { hasPermission } from '@/lib/access-control'
 import { usePermissions } from '@/store/store.hooks'
 import { useDeleteStation, useStations } from '../hooks/use-stations'
 import type { Station } from '../interfaces'
-import { stationColumns } from '../table/station-columns'
+import { stationColumns, stationFilters, stationSorts } from '../table/station-columns'
 import { StationFormDialog } from './station-form-dialog'
 
 export function StationsScreen() {
@@ -24,7 +25,7 @@ export function StationsScreen() {
   const stationsQuery = useStations()
   const itemsQuery = useItems()
   const deleteMut = useDeleteStation()
-  const stations = stationsQuery.data ?? []
+  const stations = useMemo(() => stationsQuery.data ?? [], [stationsQuery.data])
   const items = useMemo(() => itemsQuery.data ?? [], [itemsQuery.data])
 
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -45,7 +46,7 @@ export function StationsScreen() {
   const removeStation = async (station: Station) => {
     const ok = await confirm({
       title: `Delete ${station.name}?`,
-      description: 'Menu items routed here must be reassigned. This cannot be undone.',
+      description: 'Its dishes go to the station that prepares the rest of their category. This cannot be undone.',
       tone: 'destructive',
       confirmLabel: 'Delete station',
     })
@@ -73,21 +74,27 @@ export function StationsScreen() {
     [itemCount, canManage],
   )
 
+  const filters = useMemo(() => stationFilters(stations, itemCount), [stations, itemCount])
+  const sorts = useMemo(() => stationSorts(itemCount), [itemCount])
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Stations"
-        description="Kitchen and bar service points that orders route to."
+        description="Where orders are prepared, and who prepares them."
         actions={
           canManage ? (
-            <Button
-              onClick={() => {
-                setEditStation(null)
-                setDialogOpen(true)
-              }}
-            >
-              <Plus className="h-4 w-4" /> New station
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <StarterButton kind="stations" count={stationsQuery.data?.length} />
+              <Button
+                onClick={() => {
+                  setEditStation(null)
+                  setDialogOpen(true)
+                }}
+              >
+                <Plus className="h-4 w-4" /> New station
+              </Button>
+            </div>
           ) : undefined
         }
       />
@@ -108,6 +115,8 @@ export function StationsScreen() {
         loading={stationsQuery.isLoading}
         searchColumn="name"
         searchPlaceholder="Search stations…"
+        filters={filters}
+        sorts={sorts}
         emptyState={
           <div className="flex h-40 flex-col items-center justify-center gap-1 text-sm text-muted-foreground">
             <Server className="h-6 w-6" />

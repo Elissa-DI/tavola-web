@@ -6,6 +6,8 @@ import type {
   Role,
   SetStaffStatusRequest,
   Staff,
+  StaffDetail,
+  UpdateStaffRequest,
 } from '@/features/staff/interfaces'
 
 function unwrap<T>(data: ApiEnvelope<T>): T {
@@ -13,14 +15,36 @@ function unwrap<T>(data: ApiEnvelope<T>): T {
 }
 
 export const staffService = {
-  async listStaff(): Promise<Staff[]> {
-    const res = await authorizedAPI.get<ApiEnvelope<Staff[]>>('/users')
+  async listStaff(removed = false): Promise<Staff[]> {
+    const res = await authorizedAPI.get<ApiEnvelope<Staff[]>>('/users', {
+      params: removed ? { removed: true } : undefined,
+    })
     return unwrap(res.data) ?? []
   },
 
-  async createStaff(body: CreateStaffRequest): Promise<Staff> {
-    const res = await authorizedAPI.post<ApiEnvelope<Staff>>('/users', body)
+  async getStaff(id: string): Promise<StaffDetail> {
+    const res = await authorizedAPI.get<ApiEnvelope<StaffDetail>>(`/users/${id}`)
     return unwrap(res.data)
+  },
+
+  async createStaff(body: CreateStaffRequest): Promise<void> {
+    await authorizedAPI.post('/users', body)
+  },
+
+  async updateStaff(id: string, body: UpdateStaffRequest): Promise<void> {
+    await authorizedAPI.patch(`/users/${id}`, body)
+  },
+
+  async restore(id: string): Promise<void> {
+    await authorizedAPI.post(`/users/${id}/restore`)
+  },
+
+  async forceLogout(id: string): Promise<void> {
+    await authorizedAPI.post(`/users/${id}/logout`)
+  },
+
+  async resendInvite(id: string): Promise<void> {
+    await authorizedAPI.post(`/users/${id}/resend-invite`)
   },
 
   async setStatus(id: string, body: SetStaffStatusRequest): Promise<void> {

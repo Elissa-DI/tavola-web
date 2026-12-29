@@ -1,6 +1,7 @@
 import { authorizedAPI } from '@/config/axios.config'
 import type { ApiEnvelope } from '@/features/auth/interfaces'
 import type {
+  Board,
   CreateOrderPayload,
   Order,
   OrderFilter,
@@ -44,8 +45,15 @@ export const orderService = {
     return unwrap(res.data)
   },
 
+  /** Sends a pay-first order to the stations before it is paid. */
+  async release(id: string): Promise<Order> {
+    const res = await authorizedAPI.post<ApiEnvelope<Order>>(`/orders/${id}/release`)
+    return unwrap(res.data)
+  },
+
   async listTickets(params: {
-    status?: TicketStatus
+    /** Several statuses separated by commas. */
+    status?: string
     station_id?: string
   } = {}): Promise<Ticket[]> {
     const res = await authorizedAPI.get<ApiEnvelope<{ tickets: Ticket[] }>>('/tickets', {
@@ -67,9 +75,17 @@ export const orderService = {
     return unwrap(res.data).tickets ?? []
   },
 
-  async myCalls(): Promise<WaiterCall[]> {
-    const res = await authorizedAPI.get<ApiEnvelope<{ calls: WaiterCall[] }>>('/me/calls')
-    return unwrap(res.data).calls ?? []
+  async board(): Promise<Board> {
+    const res = await authorizedAPI.get<ApiEnvelope<Board>>('/me/board')
+    const board = unwrap(res.data)
+    return { stations: board.stations ?? [], tickets: board.tickets ?? [], all: !!board.all }
+  },
+
+  async setTicketStation(id: string, station_id: string): Promise<Ticket> {
+    const res = await authorizedAPI.patch<ApiEnvelope<Ticket>>(`/tickets/${id}/station`, {
+      station_id,
+    })
+    return unwrap(res.data)
   },
 
   async setServeTiming(id: string, timing: ServeTiming): Promise<Ticket> {

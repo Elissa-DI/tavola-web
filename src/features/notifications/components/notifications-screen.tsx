@@ -6,23 +6,18 @@ import {
   BellOff,
   BellRing,
   CalendarDays,
-  Check,
-  CheckCheck,
   ClipboardList,
   KeyRound,
   type LucideIcon,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
+import { useMemo } from 'react'
 
-import { DataTable } from '@/components/data-table'
+import { DataTable, type SortOption, type TableFilter } from '@/components/data-table'
 import { PageHeader } from '@/components/page-header'
 import { StatGrid } from '@/components/stats'
 import { Button } from '@/components/ui/button'
-import {
-  useMarkNotificationRead,
-  useNotifications,
-} from '@/features/notifications/hooks/use-notifications'
+import { useNotifications } from '@/features/notifications/hooks/use-notifications'
+import { useSeen } from '@/features/notifications/hooks/use-seen'
 import { useOpenNotification } from '@/features/notifications/hooks/use-open-notification'
 import type { NotificationItem } from '@/features/notifications/interfaces'
 import { getApiErrorMessage } from '@/lib/api-error'
@@ -35,24 +30,39 @@ function iconFor(link?: string | null): LucideIcon {
   return Bell
 }
 
+const FILTERS: TableFilter<NotificationItem>[] = [
+  {
+    id: 'about',
+    label: 'About',
+    type: 'select',
+    icon: Bell,
+    options: [
+      { value: 'calls', label: 'Waiter calls' },
+      { value: 'orders', label: 'Orders' },
+      { value: 'other', label: 'Everything else' },
+    ],
+    value: (n) =>
+      n.web_link?.startsWith('/calls')
+        ? 'calls'
+        : n.web_link?.startsWith('/orders')
+          ? 'orders'
+          : 'other',
+  },
+  { id: 'date', label: 'Received', type: 'date', icon: CalendarDays, value: (n) => n.created_at },
+  { id: 'time', label: 'Time of day', type: 'time', icon: CalendarDays, value: (n) => n.created_at },
+]
+const SORTS: SortOption<NotificationItem>[] = [
+  { id: 'received', label: 'Received', value: (n) => n.created_at },
+  { id: 'title', label: 'Title', value: (n) => n.title },
+]
+
 export function NotificationsScreen() {
   const { data, isLoading, isError, error, refetch } = useNotifications()
-  const { mutate: markRead, mutateAsync: markReadAsync } = useMarkNotificationRead()
   const open = useOpenNotification()
-  const [markingAll, setMarkingAll] = useState(false)
 
   const items = useMemo(() => data ?? [], [data])
-  const unread = items.filter((n) => !n.read_at)
-
-  // The API marks one notification at a time.
-  const markAllRead = async () => {
-    setMarkingAll(true)
-    const results = await Promise.allSettled(unread.map((n) => markReadAsync(n.id)))
-    setMarkingAll(false)
-    const failed = results.filter((r) => r.status === 'rejected').length
-    if (failed) toast.error(`${failed} could not be marked as read`)
-    else toast.success('All notifications marked as read')
-  }
+  // Opening this page is reading them; the new ones stay marked until you leave.
+  const fresh = useSeen(items, true)
 
   const columns = useMemo<ColumnDef<NotificationItem>[]>(
     () => [
@@ -67,18 +77,18 @@ export function NotificationsScreen() {
               <span
                 className={cn(
                   'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
-                  n.read_at ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary',
+                  fresh.has(n.id) ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
                 )}
               >
                 <Icon className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className={cn('flex items-center gap-2', !n.read_at && 'font-semibold')}>
+                <p className={cn('flex items-center gap-2', fresh.has(n.id) && 'font-semibold')}>
                   {n.title}
-                  {!n.read_at && (
+                  {fresh.has(n.id) && (
                     <>
                       <span className="h-2 w-2 rounded-full bg-primary" aria-hidden />
-                      <span className="sr-only">Unread</span>
+                      <span className="sr-only">New</span>
                     </>
                   )}
                 </p>
@@ -106,19 +116,8 @@ export function NotificationsScreen() {
         header: () => <span className="sr-only">Actions</span>,
         cell: ({ row: { original: n } }) => (
           <div className="flex justify-end gap-1">
-            {!n.read_at && (
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Mark as read"
-                title="Mark as read"
-                onClick={() => markRead(n.id)}
-              >
-                <Check className="h-4 w-4" />
-              </Button>
-            )}
             {n.web_link && (
-              <Button variant="outline" size="sm" onClick={() => open(n)}>
+              <Button variant="outline" size="sm" onClick={() => void open(n)}>
                 Open <ArrowUpRight className="h-3.5 w-3.5" />
               </Button>
             )}
@@ -126,7 +125,7 @@ export function NotificationsScreen() {
         ),
       },
     ],
-    [markRead, open],
+    [fresh, open],
   )
 
   return (
@@ -134,22 +133,13 @@ export function NotificationsScreen() {
       <PageHeader
         title="Notifications"
         description="Alerts for you, delivered live while you are signed in."
-        actions={
-          <Button
-            onClick={() => void markAllRead()}
-            disabled={markingAll || unread.length === 0}
-          >
-            <CheckCheck className="h-4 w-4" />
-            {markingAll ? 'Marking…' : 'Mark all as read'}
-          </Button>
-        }
       />
 
       <StatGrid
         loading={isLoading}
         columns={3}
         stats={[
-          { label: 'Unread', value: unread.length, icon: BellRing, accent: 'amber' },
+          { label: 'New', value: fresh.size, hint: 'Since your last visit', icon: BellRing, accent: 'amber' },
           {
             label: 'Today',
             value: items.filter((n) => isToday(new Date(n.created_at))).length,
@@ -165,8 +155,10 @@ export function NotificationsScreen() {
         data={items}
         loading={isLoading}
         searchColumn="notification"
+        filters={FILTERS}
+        sorts={SORTS}
         searchPlaceholder="Search notifications…"
-        onRowClick={open}
+        onRowClick={(n) => void open(n)}
         emptyState={
           <div className="flex h-40 flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
             <BellOff className="h-7 w-7" />

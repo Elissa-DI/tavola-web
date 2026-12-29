@@ -35,6 +35,8 @@ export interface Payment {
   currency: string
   status: PaymentStatus
   provider_ref?: string
+  /** `reference` is what staff typed when they took the payment. */
+  metadata?: { reference?: string }
   idempotency_key: string
   error?: string
   captured_at?: string
@@ -67,6 +69,8 @@ export interface Invoice {
   updated_at: string
   items?: InvoiceItem[]
   payments?: Payment[]
+  /** On lists only: how the bill was paid, without the payments themselves. */
+  payment_methods?: PaymentMethod[]
 }
 
 // ─── Request payloads (snake_case to match the API) ─────────────────────────

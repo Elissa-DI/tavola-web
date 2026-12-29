@@ -35,11 +35,8 @@ import { useSubscriptions } from '@/features/platform/hooks/use-platform-subscri
 import { usePlatformVenues } from '@/features/platform/hooks/use-platform-venues'
 import { SUBSCRIPTION_STATES, type VenueStatus } from '@/features/platform/interfaces'
 import { formatDate } from '@/features/platform/lib/format'
-import {
-  SUBSCRIPTION_STATE_META,
-  VENUE_STATUS_META,
-  VENUE_TYPE_META,
-} from '@/features/platform/lib/meta'
+import { SUBSCRIPTION_STATE_META, VENUE_STATUS_META } from '@/features/platform/lib/meta'
+import { VenueTypeIcon, VenueTypeName } from '@/features/platform/lib/venue-types'
 
 export function OverviewScreen() {
   const venuesQuery = usePlatformVenues()
@@ -244,9 +241,7 @@ function RecentVenues() {
             />
           ) : (
             <ul className="divide-y">
-              {recent.map((venue) => {
-                const { icon: Icon, label } = VENUE_TYPE_META[venue.type]
-                return (
+              {recent.map((venue) => (
                   <li key={venue.id}>
                     <Link
                       to="/admin/venues/$venueId"
@@ -254,21 +249,20 @@ function RecentVenues() {
                       className="-mx-2 flex items-center gap-3 rounded-md px-2 py-3 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                        <Icon className="h-4 w-4" aria-hidden />
+                        <VenueTypeIcon type={venue.type} className="h-4 w-4" />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">
                           {venue.name}
                         </span>
                         <span className="block text-xs text-muted-foreground">
-                          {label}, added {formatDate(venue.created_at)}
+                          <VenueTypeName type={venue.type} />, added {formatDate(venue.created_at)}
                         </span>
                       </span>
                       <StatusBadge meta={VENUE_STATUS_META[venue.status]} />
                     </Link>
                   </li>
-                )
-              })}
+              ))}
             </ul>
           )
         ) : query.isError ? (

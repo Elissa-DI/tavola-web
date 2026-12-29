@@ -2,30 +2,30 @@ import {
   AlertTriangle,
   Ban,
   Bot,
+  CalendarClock,
   CalendarDays,
   CircleCheck,
   CircleDashed,
   CirclePause,
   CircleX,
   ClipboardList,
-  Coffee,
   CreditCard,
   Gift,
   Hammer,
   Hourglass,
   Inbox,
+  Lock,
   type LucideIcon,
+  Mail,
   Puzzle,
   ScrollText,
   Server,
   ShoppingBag,
   Sparkles,
   Star,
-  Store,
   Table2,
+  Trash2,
   Users,
-  Utensils,
-  Wine,
 } from 'lucide-react'
 
 import type {
@@ -33,7 +33,6 @@ import type {
   ProvisioningStatus,
   SubscriptionState,
   VenueStatus,
-  VenueType,
 } from '@/features/platform/interfaces'
 
 export interface BadgeMeta {
@@ -71,11 +70,16 @@ export const PROVISIONING_META: Record<ProvisioningStatus, BadgeMeta> = {
   failed: { label: 'Failed', icon: CircleX, badge: TONE.bad },
 }
 
-export const VENUE_TYPE_META: Record<VenueType, { label: string; icon: LucideIcon }> = {
-  restaurant: { label: 'Restaurant', icon: Utensils },
-  bar: { label: 'Bar', icon: Wine },
-  cafe: { label: 'Café', icon: Coffee },
-  hybrid: { label: 'Hybrid', icon: Store },
+/** Accounts of venue users and of platform admins. */
+export const ACCOUNT_STATUS_META: Record<
+  'active' | 'invited' | 'disabled' | 'locked' | 'deleted',
+  BadgeMeta
+> = {
+  active: { label: 'Active', icon: CircleCheck, badge: TONE.good },
+  invited: { label: 'Invited', icon: Mail, badge: TONE.info },
+  disabled: { label: 'Suspended', icon: CirclePause, badge: TONE.warn },
+  locked: { label: 'Locked', icon: Lock, badge: TONE.bad },
+  deleted: { label: 'Deleted', icon: Trash2, badge: TONE.quiet },
 }
 
 export const BILLING_CYCLE_LABEL: Record<BillingCycle, string> = {
@@ -90,6 +94,7 @@ const FEATURE_ICONS: Record<string, LucideIcon> = {
   invoices: CreditCard,
   reviews: Star,
   staff: Users,
+  shifts: CalendarClock,
   loyalty: Sparkles,
   free_appetizer: Gift,
   remote_order: ShoppingBag,

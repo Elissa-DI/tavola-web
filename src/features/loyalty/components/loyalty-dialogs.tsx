@@ -310,7 +310,7 @@ export function ProgramFormDialog({
                 <FormItem>
                   <FormLabel>Description (optional)</FormLabel>
                   <FormControl>
-                    <Textarea rows={2} {...field} />
+                    <Textarea rows={2} placeholder="e.g. One point for every dollar spent" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -633,7 +633,7 @@ export function ProgramFormDialog({
               )}
             />
 
-            <DialogFooter>
+            <DialogFooter className='gap-2 sm:gap-0'>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
                 Cancel
               </Button>
@@ -777,7 +777,7 @@ export function PromotionFormDialog({
                   <FormItem>
                     <FormLabel>Code (optional)</FormLabel>
                     <FormControl>
-                      <Input placeholder="SAVE10" {...field} />
+                      <Input placeholder="e.g. SAVE10" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -919,7 +919,7 @@ export function PromotionFormDialog({
                 )}
               />
             </div>
-            <DialogFooter>
+            <DialogFooter className='gap-2 sm:gap-0'>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
                 Cancel
               </Button>
@@ -1025,7 +1025,7 @@ export function GuestFormDialog({
                 <FormItem>
                   <FormLabel>Name</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input placeholder="e.g. Amina Uwase" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -1039,7 +1039,7 @@ export function GuestFormDialog({
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input type="email" {...field} />
+                      <Input type="email" placeholder="e.g. amina@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1052,7 +1052,7 @@ export function GuestFormDialog({
                   <FormItem>
                     <FormLabel>Phone</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input type="tel" placeholder="e.g. +250 788 123 456" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1066,7 +1066,7 @@ export function GuestFormDialog({
                 <FormItem>
                   <FormLabel>Birthday (optional)</FormLabel>
                   <FormControl>
-                    <Input type="date" {...field} />
+                    <Input type="date" placeholder="YYYY-MM-DD" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -1098,7 +1098,7 @@ export function GuestFormDialog({
                 )}
               />
             </div>
-            <DialogFooter>
+            <DialogFooter className='gap-2 sm:gap-0'>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
                 Cancel
               </Button>

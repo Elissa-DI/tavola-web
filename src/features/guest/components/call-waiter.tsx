@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { BellRing, Check, ClipboardCheck } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -78,6 +78,7 @@ function CallForm({ call, place, note, onNote, onSent }: CallFormProps) {
         aria-describedby={countId}
         rows={3}
         maxLength={NOTE_MAX}
+        placeholder="We need two more chairs"
         value={note}
         onChange={(event) => onNote(event.target.value)}
         className="mt-2 resize-none bg-card focus-visible:ring-2 md:text-base"
@@ -174,10 +175,12 @@ interface CallWaiterProps {
   slug: string
   code: string
   table: GuestTable
+  /** The order button. When there is one, calling shrinks to its icon. */
+  children?: ReactNode
 }
 
 /** The bar pinned to the bottom of the table page, and the sheet it opens. */
-export function CallWaiter({ slug, code, table }: CallWaiterProps) {
+export function CallWaiter({ slug, code, table, children }: CallWaiterProps) {
   const call = useCallWaiter(slug, code)
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<'form' | 'sent'>('form')
@@ -217,23 +220,31 @@ export function CallWaiter({ slug, code, table }: CallWaiterProps) {
     <>
       <div
         role="region"
-        aria-label="Call a waiter"
+        aria-label="Order and call a waiter"
         className={cn(
           'fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pt-3',
           GUTTER,
           SAFE_BOTTOM,
         )}
       >
-        <Button
-          type="button"
-          variant={recentlyCalled ? 'outline' : 'default'}
-          aria-haspopup="dialog"
-          onClick={openSheet}
-          className="mx-auto flex h-14 w-full max-w-md rounded-full text-base focus-visible:ring-2 focus-visible:ring-offset-2 [&_svg]:size-5"
-        >
-          {recentlyCalled ? <Check aria-hidden="true" /> : <BellRing aria-hidden="true" />}
-          {barLabel()}
-        </Button>
+        <div className="mx-auto flex w-full max-w-md gap-3">
+          {children}
+          <Button
+            type="button"
+            variant={recentlyCalled || children ? 'outline' : 'default'}
+            aria-haspopup="dialog"
+            aria-label={children ? barLabel() : undefined}
+            title={children ? barLabel() : undefined}
+            onClick={openSheet}
+            className={cn(
+              'h-14 rounded-full text-base focus-visible:ring-2 focus-visible:ring-offset-2 [&_svg]:size-5',
+              children ? 'w-14 shrink-0 p-0' : 'w-full',
+            )}
+          >
+            {recentlyCalled ? <Check aria-hidden="true" /> : <BellRing aria-hidden="true" />}
+            {!children && barLabel()}
+          </Button>
+        </div>
         <p role="status" className="sr-only">
           {!open && call.failure}
         </p>

@@ -1,16 +1,19 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import {
   ChefHat,
+  CircleDot,
   CircleCheck,
   CircleSlash,
   type LucideIcon,
   MoreHorizontal,
   Pencil,
   Trash2,
+  Users,
   Utensils,
   Wine,
 } from 'lucide-react'
 
+import type { SortOption, TableFilter } from '@/components/data-table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { Station, StationKind } from '../interfaces'
@@ -20,6 +23,53 @@ const KIND_META: Record<StationKind, { label: string; icon: LucideIcon }> = {
   bar: { label: 'Bar', icon: Wine },
   other: { label: 'Other', icon: MoreHorizontal },
 }
+
+const staffNames = (s: Station) => (s.staff ?? []).map((p) => p.name)
+const NO_STAFF = 'By role'
+
+export function stationFilters(
+  stations: Station[],
+  itemCount: (stationId: string) => number,
+): TableFilter<Station>[] {
+  const people = [...new Set(stations.flatMap(staffNames))].sort((a, b) => a.localeCompare(b))
+  return [
+    {
+      id: 'kind',
+      type: 'select',
+      label: 'Kind',
+      icon: ChefHat,
+      options: (Object.keys(KIND_META) as StationKind[]).map((value) => ({ value, ...KIND_META[value] })),
+      value: (s) => s.kind,
+    },
+    {
+      id: 'status',
+      type: 'select',
+      label: 'Status',
+      icon: CircleDot,
+      options: [
+        { value: 'active', label: 'Active', icon: CircleCheck },
+        { value: 'inactive', label: 'Inactive', icon: CircleSlash },
+      ],
+      value: (s) => (s.active ? 'active' : 'inactive'),
+    },
+    {
+      id: 'staff',
+      type: 'select',
+      label: 'Who works there',
+      icon: Users,
+      options: [NO_STAFF, ...people].map((value) => ({ value, label: value })),
+      value: (s) => (staffNames(s).length > 0 ? staffNames(s) : NO_STAFF),
+    },
+    { id: 'items', type: 'number', label: 'Menu items', icon: Utensils, value: (s) => itemCount(s.id) },
+  ]
+}
+
+export const stationSorts = (itemCount: (stationId: string) => number): SortOption<Station>[] => [
+  { id: 'sort_order', label: 'Board order', value: (s) => s.sort_order },
+  { id: 'name', label: 'Name', value: (s) => s.name },
+  { id: 'kind', label: 'Kind', value: (s) => s.kind },
+  { id: 'items', label: 'Menu items', value: (s) => itemCount(s.id) },
+]
 
 interface StationColumnsArgs {
   itemCount: (stationId: string) => number
@@ -74,6 +124,22 @@ export function stationColumns({
           {itemCount(row.original.id)}
         </span>
       ),
+    },
+    {
+      id: 'staff',
+      header: 'Who works there',
+      cell: ({ row }) => {
+        const names = staffNames(row.original)
+        return names.length > 0 ? (
+          <span className="block max-w-56 truncate" title={names.join(', ')}>
+            {names.join(', ')}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">
+            {row.original.kind === 'other' ? 'Owners and managers' : `Everyone in the ${KIND_META[row.original.kind].label} role`}
+          </span>
+        )
+      },
     },
     {
       accessorKey: 'sort_order',

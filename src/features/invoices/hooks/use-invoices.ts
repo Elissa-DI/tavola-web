@@ -36,7 +36,11 @@ export function useInvoice(id: string | undefined) {
 function useInvalidateInvoices() {
   const qc = useQueryClient()
   return (id?: string) => {
-    qc.invalidateQueries({ queryKey: queryKeys.invoices.all })
+    // An order carries its bill, and paying one moves the order and its table.
+    const { invoices, orders, tables } = queryKeys
+    for (const queryKey of [invoices.all, orders.all, orders.allTickets, tables.all]) {
+      void qc.invalidateQueries({ queryKey })
+    }
     if (id) qc.invalidateQueries({ queryKey: queryKeys.invoices.detail(id) })
   }
 }

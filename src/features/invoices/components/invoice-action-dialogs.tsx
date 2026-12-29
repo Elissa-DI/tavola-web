@@ -1,6 +1,7 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
+import { Mail, Pencil, Plus, Undo2, Wallet } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -39,6 +40,7 @@ import {
 import {
   usePayInvoice,
   useRefundInvoice,
+  useSendReceipt,
   useSetCharges,
   useCreateInvoice,
   useInvoices,
@@ -48,10 +50,12 @@ import {
   createInvoiceSchema,
   paySchema,
   refundSchema,
+  sendReceiptSchema,
   type ChargesValues,
   type CreateInvoiceValues,
   type PayValues,
   type RefundValues,
+  type SendReceiptValues,
 } from '@/features/invoices/schemas/invoices.schema'
 import { centsToInput, formatCents, toCents } from '@/features/invoices/format'
 import type { Invoice, PaymentMethod } from '@/features/invoices/interfaces'
@@ -83,23 +87,29 @@ export function PayInvoiceDialog({ invoice, open, onOpenChange }: ActionProps) {
     defaultValues: { method: 'cash', amount: centsToInput(balance), reference: '' },
   })
 
+  // One key per opening of the dialog: pressing twice records one payment.
+  const key = useRef('')
   useEffect(() => {
     if (open) {
+      key.current = crypto.randomUUID?.() ?? `pay-${invoice.id}-${Date.now()}`
       form.reset({ method: 'cash', amount: centsToInput(balance), reference: '' })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, invoice.id])
 
   const onSubmit = (values: PayValues) => {
+    if (toCents(values.amount) > balance) {
+      form.setError('amount', {
+        message: `The balance is ${formatCents(balance, invoice.currency)}`,
+      })
+      return
+    }
     pay.mutate(
       {
         provider: 'manual',
         method: values.method,
         amount_cents: values.amount ? toCents(values.amount) : balance,
-        idempotency_key:
-          typeof crypto !== 'undefined' && 'randomUUID' in crypto
-            ? crypto.randomUUID()
-            : `pay-${invoice.id}-${Date.now()}`,
+        idempotency_key: key.current,
         reference: values.reference || undefined,
       },
       {
@@ -154,7 +164,7 @@ export function PayInvoiceDialog({ invoice, open, onOpenChange }: ActionProps) {
                 <FormItem>
                   <FormLabel>Amount</FormLabel>
                   <FormControl>
-                    <Input inputMode="decimal" placeholder="0.00" {...field} />
+                    <Input inputMode="decimal" placeholder="e.g. 12.50" {...field} />
                   </FormControl>
                   <FormDescription>
                     Leave as-is to settle the full balance. Partial amounts are allowed.
@@ -170,13 +180,13 @@ export function PayInvoiceDialog({ invoice, open, onOpenChange }: ActionProps) {
                 <FormItem>
                   <FormLabel>Reference (optional)</FormLabel>
                   <FormControl>
-                    <Input placeholder="Receipt or transaction ref" {...field} />
+                    <Input placeholder="e.g. MP240611.1432" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <DialogFooter>
+            <DialogFooter className='gap-2 sm:gap-0'>
               <Button
                 type="button"
                 variant="outline"
@@ -186,6 +196,7 @@ export function PayInvoiceDialog({ invoice, open, onOpenChange }: ActionProps) {
                 Cancel
               </Button>
               <Button type="submit" disabled={pay.isPending}>
+                <Wallet />
                 {pay.isPending ? 'Recording…' : 'Record payment'}
               </Button>
             </DialogFooter>
@@ -247,7 +258,7 @@ export function RefundInvoiceDialog({ invoice, open, onOpenChange }: ActionProps
                 <FormItem>
                   <FormLabel>Amount</FormLabel>
                   <FormControl>
-                    <Input inputMode="decimal" placeholder="0.00" {...field} />
+                    <Input inputMode="decimal" placeholder="e.g. 12.50" {...field} />
                   </FormControl>
                   <FormDescription>Leave as-is for a full refund.</FormDescription>
                   <FormMessage />
@@ -261,13 +272,13 @@ export function RefundInvoiceDialog({ invoice, open, onOpenChange }: ActionProps
                 <FormItem>
                   <FormLabel>Reason (optional)</FormLabel>
                   <FormControl>
-                    <Textarea rows={3} placeholder="Why is this being refunded?" {...field} />
+                    <Textarea rows={3} placeholder="e.g. Dish was sent back" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <DialogFooter>
+            <DialogFooter className='gap-2 sm:gap-0'>
               <Button
                 type="button"
                 variant="outline"
@@ -277,7 +288,76 @@ export function RefundInvoiceDialog({ invoice, open, onOpenChange }: ActionProps
                 Cancel
               </Button>
               <Button type="submit" variant="destructive" disabled={refund.isPending}>
+                <Undo2 />
                 {refund.isPending ? 'Refunding…' : 'Issue refund'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+// ─── Send receipt ───────────────────────────────────────────────────────────
+export function SendReceiptDialog({ invoice, open, onOpenChange }: ActionProps) {
+  const send = useSendReceipt(invoice.id)
+  const form = useForm<SendReceiptValues>({
+    resolver: zodResolver(sendReceiptSchema),
+    defaultValues: { email: invoice.guest_email ?? '' },
+  })
+
+  useEffect(() => {
+    if (open) form.reset({ email: invoice.guest_email ?? '' })
+  }, [open, invoice.guest_email, form])
+
+  const onSubmit = form.handleSubmit(({ email }) =>
+    send.mutate(email, {
+      onSuccess: () => {
+        toast.success(`Sent to ${email}`)
+        onOpenChange(false)
+      },
+      onError: (err) => toast.error(getApiErrorMessage(err, 'Could not send the email')),
+    }),
+  )
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {invoice.status === 'paid' ? 'Send the receipt' : 'Email this bill'}
+          </DialogTitle>
+          <DialogDescription>
+            We email a PDF of {invoice.number} to this address.
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={onSubmit} className="space-y-4" noValidate>
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input type="email" placeholder="e.g. guest@example.com" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <DialogFooter className='gap-2 sm:gap-0'>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+                disabled={send.isPending}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={send.isPending}>
+                <Mail /> {send.isPending ? 'Sending…' : 'Send'}
               </Button>
             </DialogFooter>
           </form>
@@ -350,7 +430,7 @@ export function ChargesDialog({ invoice, open, onOpenChange }: ActionProps) {
                     <FormItem>
                       <FormLabel className="capitalize">{name}</FormLabel>
                       <FormControl>
-                        <Input inputMode="decimal" placeholder="0.00" {...field} />
+                        <Input inputMode="decimal" placeholder="e.g. 12.50" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -358,7 +438,7 @@ export function ChargesDialog({ invoice, open, onOpenChange }: ActionProps) {
                 />
               ))}
             </div>
-            <DialogFooter>
+            <DialogFooter className='gap-2 sm:gap-0'>
               <Button
                 type="button"
                 variant="outline"
@@ -368,6 +448,7 @@ export function ChargesDialog({ invoice, open, onOpenChange }: ActionProps) {
                 Cancel
               </Button>
               <Button type="submit" disabled={setCharges.isPending}>
+                <Pencil />
                 {setCharges.isPending ? 'Saving…' : 'Save charges'}
               </Button>
             </DialogFooter>
@@ -394,11 +475,14 @@ export function CreateInvoiceDialog({
   open,
   onOpenChange,
   order,
+  onCreated,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Bill this order. Without it, the dialog offers the orders not yet billed. */
   order?: Order
+  /** What follows. Without it, the new invoice opens. */
+  onCreated?: (invoice: Invoice) => void
 }) {
   const create = useCreateInvoice()
   const navigate = useNavigate()
@@ -449,6 +533,7 @@ export function CreateInvoiceDialog({
         onSuccess: (invoice) => {
           toast.success(`Invoice ${invoice.number} created`)
           onOpenChange(false)
+          if (onCreated) return onCreated(invoice)
           void navigate({ to: '/invoices/$invoiceId', params: { invoiceId: invoice.id } })
         },
         onError: (err) => toast.error(getApiErrorMessage(err, 'Could not create invoice')),
@@ -529,7 +614,7 @@ export function CreateInvoiceDialog({
                     <FormItem>
                       <FormLabel className="capitalize">{name}</FormLabel>
                       <FormControl>
-                        <Input inputMode="decimal" placeholder="0.00" {...field} />
+                        <Input inputMode="decimal" placeholder="e.g. 12.50" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -544,7 +629,7 @@ export function CreateInvoiceDialog({
                 <FormItem>
                   <FormLabel>Guest name (optional)</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input placeholder="e.g. Amina Uwase" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -558,7 +643,7 @@ export function CreateInvoiceDialog({
                   <FormItem>
                     <FormLabel>Guest email (optional)</FormLabel>
                     <FormControl>
-                      <Input type="email" {...field} />
+                      <Input type="email" placeholder="e.g. amina@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -571,7 +656,7 @@ export function CreateInvoiceDialog({
                   <FormItem>
                     <FormLabel>Guest phone (optional)</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input type="tel" placeholder="e.g. +250 788 123 456" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -585,13 +670,13 @@ export function CreateInvoiceDialog({
                 <FormItem>
                   <FormLabel>Notes (optional)</FormLabel>
                   <FormControl>
-                    <Textarea rows={2} {...field} />
+                    <Textarea rows={2} placeholder="e.g. Split between two guests" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <DialogFooter>
+            <DialogFooter className='gap-2 sm:gap-0'>
               <Button
                 type="button"
                 variant="outline"
@@ -601,6 +686,7 @@ export function CreateInvoiceDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={create.isPending}>
+                <Plus />
                 {create.isPending ? 'Creating…' : 'Create invoice'}
               </Button>
             </DialogFooter>

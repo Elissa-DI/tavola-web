@@ -1,3 +1,5 @@
 export { MenuScreen } from './components/menu-screen'
+export { ItemDetail } from './components/item-detail'
+export { ItemFormPage } from './components/item-form-page'
 export * from './interfaces'
 export { useCategories, useItems, useMenuItem } from './hooks/use-menu'

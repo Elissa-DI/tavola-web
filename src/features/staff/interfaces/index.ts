@@ -3,6 +3,12 @@
  * internal/domain/user.go and internal/domain/permissions.go).
  */
 
+export interface StaffRole {
+  id: string
+  name: string
+  is_system: boolean
+}
+
 export type StaffStatus = 'active' | 'invited' | 'disabled' | 'deleted' | string
 
 export interface Staff {
@@ -18,6 +24,40 @@ export interface Staff {
   invited_by?: string
   created_at: string
   updated_at: string
+  /** Set once the person has been removed from the venue. */
+  deleted_at?: string | null
+  roles: StaffRole[]
+  /** The switch that lets orders and calls reach them. */
+  on_shift: boolean
+  last_sign_in_at?: string
+}
+
+/** One person, with what the viewer may see: devices for people who manage
+ *  staff, recent changes for people who may read the audit trail. */
+export interface StaffDetail extends Staff {
+  sessions: StaffSession[]
+  activity: StaffActivity[]
+}
+
+export interface StaffSession {
+  id: string
+  user_agent: string
+  ip: string
+  created_at: string
+  expires_at: string
+}
+
+export interface StaffActivity {
+  action: string
+  path: string
+  status: number
+  created_at: string
+}
+
+export interface UpdateStaffRequest {
+  first_name?: string
+  last_name?: string
+  role_ids?: string[]
 }
 
 export interface Role {
@@ -83,6 +123,14 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     permissions: [
       { code: 'roles.view', description: 'View roles' },
       { code: 'roles.manage', description: 'Create and edit roles and their permissions' },
+    ],
+  },
+  {
+    resource: 'shifts',
+    label: 'Shifts',
+    permissions: [
+      { code: 'shifts.view', description: 'View the shift roster and who worked' },
+      { code: 'shifts.manage', description: 'Plan shifts and assign staff to them' },
     ],
   },
   {

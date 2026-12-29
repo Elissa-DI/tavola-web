@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { KeyRound, Send } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -12,8 +13,8 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
 import { getApiErrorMessage, statusOf } from '@/lib/api-error'
+import { PasswordInput } from '@/features/auth/components/auth-input'
 import { PasswordChecklist } from '@/features/auth/components/password-checklist'
 import { useResetPassword } from '@/features/auth/hooks/use-auth'
 import {
@@ -44,13 +45,15 @@ export function ResetPasswordForm({
   // No token in the URL — the link is malformed or has expired.
   if (!token) {
     return (
-      <div className="space-y-4 text-center">
+      <div className="space-y-5">
         <p className="text-sm text-muted-foreground">
           This link is missing its token or is no longer valid. Request a fresh
           link to continue.
         </p>
-        <Button asChild variant="outline" className="w-full">
-          <Link to="/forgot-password">Request a new link</Link>
+        <Button asChild variant="outline" size="lg" className="h-12 w-full">
+          <Link to="/forgot-password">
+            <Send /> Request a new link
+          </Link>
         </Button>
       </div>
     )
@@ -66,12 +69,9 @@ export function ResetPasswordForm({
     } catch (err) {
       const status = statusOf(err)
       toast.error(
-        getApiErrorMessage(
-          err,
-          status === 400 || status === 404
-            ? 'This link has expired. Request a new one.'
-            : 'Could not update your password',
-        ),
+        status === 401 || status === 404
+          ? 'This link has expired or was already used. Request a new one.'
+          : getApiErrorMessage(err, 'Could not update your password'),
       )
     }
   })
@@ -80,7 +80,7 @@ export function ResetPasswordForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form onSubmit={onSubmit} className="space-y-5" noValidate>
         <FormField
           control={form.control}
           name="new_password"
@@ -88,10 +88,9 @@ export function ResetPasswordForm({
             <FormItem>
               <FormLabel>New password</FormLabel>
               <FormControl>
-                <Input
-                  type="password"
+                <PasswordInput
                   autoComplete="new-password"
-                  placeholder="••••••••••••"
+                  placeholder="At least 12 characters"
                   {...field}
                 />
               </FormControl>
@@ -109,10 +108,9 @@ export function ResetPasswordForm({
             <FormItem>
               <FormLabel>Confirm password</FormLabel>
               <FormControl>
-                <Input
-                  type="password"
+                <PasswordInput
                   autoComplete="new-password"
-                  placeholder="••••••••••••"
+                  placeholder="Type it again"
                   {...field}
                 />
               </FormControl>
@@ -121,7 +119,8 @@ export function ResetPasswordForm({
           )}
         />
 
-        <Button type="submit" className="w-full" disabled={reset.isPending}>
+        <Button type="submit" size="lg" className="h-12 w-full" disabled={reset.isPending}>
+          <KeyRound />
           {reset.isPending ? 'Saving…' : cta}
         </Button>
       </form>

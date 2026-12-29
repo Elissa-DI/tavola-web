@@ -1,11 +1,15 @@
 import {
   BellRing,
+  CalendarClock,
+  CalendarDays,
   ChefHat,
   ClipboardList,
   CreditCard,
+  History,
   LayoutDashboard,
   ScrollText,
   Sparkles,
+  SquareKanban,
   Store,
   Table2,
   Users,
@@ -25,6 +29,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { title: 'Dashboard', url: '/dashboard', icon: LayoutDashboard, exact: true },
       { title: 'Orders', url: '/orders', icon: ClipboardList },
+      { title: 'Station Board', url: '/board', icon: SquareKanban },
       { title: 'Waiter Calls', url: '/calls', icon: BellRing },
       { title: 'Tables & Rooms', url: '/tables', icon: Table2 },
     ],
@@ -47,7 +52,10 @@ export const navGroups: NavGroup[] = [
     title: 'Management',
     items: [
       { title: 'Staff & Roles', url: '/staff', icon: Users },
+      { title: 'Shifts', url: '/shifts', icon: CalendarDays, exact: true },
+      { title: 'My Shifts', url: '/shifts/mine', icon: CalendarClock },
       { title: 'Subscription', url: '/subscription', icon: Store },
+      { title: 'Audits', url: '/audits', icon: History },
     ],
   },
 ]

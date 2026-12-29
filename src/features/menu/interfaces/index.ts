@@ -47,6 +47,8 @@ export interface MenuItem {
   venue_id: string
   category_id: string
   station_id?: string | null
+  /** Set when the dish has a station; readable without stations.view. */
+  station_name?: string
   name: string
   description: string
   price_cents: number
@@ -86,4 +88,14 @@ export interface ItemPayload {
   image_url?: string
   prep_minutes: number
   sort_order: number
+  /** The server replaces both lists, so always send them complete. */
+  variants: { name: string; price_cents: number; sort_order: number }[]
+  modifier_groups: {
+    name: string
+    min_select: number
+    max_select: number
+    required: boolean
+    sort_order: number
+    modifiers: { name: string; price_cents: number; sort_order: number }[]
+  }[]
 }

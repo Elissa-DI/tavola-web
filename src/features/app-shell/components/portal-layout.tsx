@@ -3,11 +3,14 @@ import { KeyRound } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { MaintenanceBanner } from '@/features/platform/components/maintenance-banner'
 import { useAppDispatch, useMustChangePassword, useAppSelector } from '@/store/store.hooks'
 import { setSidebarOpen } from '@/store/ui.slice'
 import { AppSidebar } from './layout/app-sidebar'
 import { Header } from './layout/header'
+import { SoundButton } from '@/features/notifications'
 import { NotificationBell } from './layout/notification-bell'
+import { PortalSearch } from './layout/portal-search'
 import { ProfileDropdown } from './layout/profile-dropdown'
 import { ThemeSwitch } from './layout/theme-switch'
 
@@ -26,10 +29,15 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
       <AppSidebar />
       <SidebarInset>
         <Header>
+          <div className="mr-auto">
+            <PortalSearch />
+          </div>
+          <SoundButton />
           <NotificationBell />
           <ThemeSwitch />
           <ProfileDropdown />
         </Header>
+        <MaintenanceBanner />
 
         {mustChange && (
           <div className="flex flex-wrap items-center gap-3 border-b bg-champagne/40 px-4 py-2.5 text-sm text-champagne-foreground">

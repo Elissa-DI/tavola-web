@@ -39,8 +39,8 @@ export interface PlatformChangePasswordRequest {
 export const VENUE_STATUSES = ['active', 'suspended', 'closed'] as const
 export type VenueStatus = (typeof VENUE_STATUSES)[number]
 
-export const VENUE_TYPES = ['restaurant', 'bar', 'cafe', 'hybrid'] as const
-export type VenueType = (typeof VENUE_TYPES)[number]
+/** A key from the admin-managed list of venue types. */
+export type VenueType = string
 
 export interface PlatformVenue {
   id: string

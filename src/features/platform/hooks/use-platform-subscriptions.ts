@@ -36,6 +36,7 @@ function useSubscriptionMutation<TVariables, TData>(
           queryKey: queryKeys.platform.venueSubscription(venueId),
         }),
         qc.invalidateQueries({ queryKey: queryKeys.platform.subscriptions() }),
+        qc.invalidateQueries({ queryKey: queryKeys.platform.featureUsage }),
       ]),
   })
 }

@@ -30,12 +30,12 @@ import {
 } from '@/features/loyalty/schemas/loyalty.schema'
 import { centsToInput, toCents } from '@/features/loyalty/format'
 
-const NUMERIC_FIELDS: { name: keyof SettingsValues; label: string; hint: string }[] = [
-  { name: 'regular_visits', label: 'Regular visits', hint: 'Visits to count as a regular' },
-  { name: 'at_risk_days', label: 'At-risk days', hint: 'Inactivity before "at risk"' },
-  { name: 'churn_days', label: 'Churn days', hint: 'Inactivity before "churned"' },
-  { name: 'winback_days', label: 'Win-back days', hint: 'Inactivity that triggers a nudge' },
-  { name: 'birthday_window', label: 'Birthday window', hint: 'Days around a birthday' },
+const NUMERIC_FIELDS: { name: keyof SettingsValues; label: string; hint: string; placeholder: string }[] = [
+  { name: 'regular_visits', label: 'Regular visits', hint: 'Visits to count as a regular', placeholder: 'e.g. 5' },
+  { name: 'at_risk_days', label: 'At-risk days', hint: 'Inactivity before "at risk"', placeholder: 'e.g. 30' },
+  { name: 'churn_days', label: 'Churn days', hint: 'Inactivity before "churned"', placeholder: 'e.g. 90' },
+  { name: 'winback_days', label: 'Win-back days', hint: 'Inactivity that triggers a nudge', placeholder: 'e.g. 45' },
+  { name: 'birthday_window', label: 'Birthday window', hint: 'Days around a birthday', placeholder: 'e.g. 7' },
 ]
 
 export function LoyaltySettingsForm({ canManage }: { canManage: boolean }) {
@@ -108,6 +108,7 @@ export function LoyaltySettingsForm({ canManage }: { canManage: boolean }) {
                       <FormControl>
                         <Input
                           inputMode="numeric"
+                          placeholder={f.placeholder}
                           disabled={!canManage}
                           {...field}
                           value={String(field.value ?? '')}
@@ -128,7 +129,7 @@ export function LoyaltySettingsForm({ canManage }: { canManage: boolean }) {
                     <FormControl>
                       <Input
                         inputMode="decimal"
-                        placeholder="500.00"
+                        placeholder="e.g. 500.00"
                         disabled={!canManage}
                         {...field}
                         value={String(field.value ?? '')}

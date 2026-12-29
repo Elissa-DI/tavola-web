@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { MailCheck } from 'lucide-react'
+import { ArrowLeft, Building2, Mail, MailCheck, Send } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -13,8 +13,8 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
 import { getApiErrorMessage } from '@/lib/api-error'
+import { IconInput } from '@/features/auth/components/auth-input'
 import { useForgotPassword } from '@/features/auth/hooks/use-auth'
 import {
   forgotPasswordSchema,
@@ -46,8 +46,8 @@ export function ForgotPasswordForm() {
 
   if (submitted) {
     return (
-      <div className="space-y-4 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+      <div className="space-y-5" role="status">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
           <MailCheck className="h-6 w-6" />
         </div>
         <p className="text-sm text-muted-foreground">
@@ -55,8 +55,10 @@ export function ForgotPasswordForm() {
           reset your password. It may take a minute to arrive — check your spam
           folder too.
         </p>
-        <Button asChild variant="outline" className="w-full">
-          <Link to="/sign-in">Back to sign in</Link>
+        <Button asChild variant="outline" size="lg" className="h-12 w-full">
+          <Link to="/sign-in">
+            <ArrowLeft /> Back to sign in
+          </Link>
         </Button>
       </div>
     )
@@ -64,7 +66,7 @@ export function ForgotPasswordForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form onSubmit={onSubmit} className="space-y-5" noValidate>
         <FormField
           control={form.control}
           name="venue_slug"
@@ -72,7 +74,13 @@ export function ForgotPasswordForm() {
             <FormItem>
               <FormLabel>Venue</FormLabel>
               <FormControl>
-                <Input placeholder="your-venue" autoCapitalize="none" {...field} />
+                <IconInput
+                  icon={Building2}
+                  placeholder="your-venue"
+                  autoComplete="organization"
+                  autoCapitalize="none"
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -85,7 +93,8 @@ export function ForgotPasswordForm() {
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input
+                <IconInput
+                  icon={Mail}
                   type="email"
                   placeholder="you@venue.com"
                   autoComplete="email"
@@ -96,7 +105,8 @@ export function ForgotPasswordForm() {
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full" disabled={forgot.isPending}>
+        <Button type="submit" size="lg" className="h-12 w-full" disabled={forgot.isPending}>
+          <Send />
           {forgot.isPending ? 'Sending…' : 'Send reset link'}
         </Button>
       </form>

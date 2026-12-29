@@ -3,7 +3,7 @@
  * (forms used only by a sibling, the api service, the store slice, interfaces)
  * are imported by path where needed, not re-exported here.
  */
-export { AuthCard } from '@/features/auth/components/auth-card'
+export { AuthLayout } from '@/features/auth/components/auth-layout'
 export { LoginForm } from '@/features/auth/components/login-form'
 export { ForgotPasswordForm } from '@/features/auth/components/forgot-password-form'
 export { ResetPasswordForm } from '@/features/auth/components/reset-password-form'

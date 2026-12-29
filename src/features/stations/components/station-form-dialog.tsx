@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { Check } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -31,13 +32,19 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { getApiErrorMessage } from '@/lib/api-error'
-import { useCreateStation, useUpdateStation } from '../hooks/use-stations'
+import {
+  useCreateStation,
+  useSetStationStaff,
+  useStationStaffOptions,
+  useUpdateStation,
+} from '../hooks/use-stations'
 import { STATION_KINDS, type Station } from '../interfaces'
 import {
   stationDefaults,
   stationSchema,
   type StationFormValues,
 } from '../schemas/station.schema'
+import { StaffPicker } from './staff-picker'
 
 const KIND_LABEL: Record<Station['kind'], string> = {
   kitchen: 'Kitchen',
@@ -59,6 +66,9 @@ export function StationFormDialog({
   const isEdit = !!station
   const createMut = useCreateStation()
   const updateMut = useUpdateStation()
+  const staffMut = useSetStationStaff()
+  const staffOptions = useStationStaffOptions(open).data
+  const [staff, setStaff] = useState<string[]>([])
 
   const form = useForm<StationFormValues>({
     resolver: zodResolver(stationSchema),
@@ -77,16 +87,32 @@ export function StationFormDialog({
           }
         : stationDefaults,
     )
+    setStaff((station?.staff ?? []).map((p) => p.id))
   }, [open, station, form])
+
+  /** False when the station was saved but its people were not. */
+  const saveStaff = async (id: string) => {
+    if (!staffOptions) return true
+    // Someone who changed roles since can no longer be assigned.
+    const userIds = staff.filter((uid) => staffOptions.some((p) => p.id === uid))
+    const before = (station?.staff ?? []).map((p) => p.id)
+    if (userIds.length === before.length && userIds.every((uid) => before.includes(uid))) return true
+    try {
+      await staffMut.mutateAsync({ id, userIds })
+      return true
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'The station was saved, but not who works there'))
+      return false
+    }
+  }
 
   const onSubmit = async (values: StationFormValues) => {
     try {
-      if (isEdit && station) {
-        await updateMut.mutateAsync({ id: station.id, body: values })
-        toast.success('Station updated')
-      } else {
-        await createMut.mutateAsync(values)
-        toast.success('Station created')
+      const saved = station
+        ? await updateMut.mutateAsync({ id: station.id, body: values })
+        : await createMut.mutateAsync(values)
+      if (await saveStaff(saved.id)) {
+        toast.success(isEdit ? 'Station updated' : 'Station created')
       }
       onOpenChange(false)
     } catch (err) {
@@ -94,15 +120,15 @@ export function StationFormDialog({
     }
   }
 
-  const pending = createMut.isPending || updateMut.isPending
+  const pending = createMut.isPending || updateMut.isPending || staffMut.isPending
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit station' : 'New station'}</DialogTitle>
           <DialogDescription>
-            A service point that menu items route to.
+            A place that prepares orders, such as the kitchen or the bar.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -129,7 +155,7 @@ export function StationFormDialog({
                   <Select value={field.value} onValueChange={field.onChange}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue />
+                        <SelectValue placeholder="Kitchen, bar or other" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -154,6 +180,7 @@ export function StationFormDialog({
                     <Input
                       type="number"
                       min={0}
+                      placeholder="0"
                       value={field.value}
                       onChange={(e) =>
                         field.onChange(
@@ -164,10 +191,12 @@ export function StationFormDialog({
                       }
                     />
                   </FormControl>
+                  <FormDescription>Lower numbers come first on the station board.</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
+            <StaffPicker kind={form.watch('kind')} value={staff} onChange={setStaff} />
             <FormField
               control={form.control}
               name="active"
@@ -175,7 +204,7 @@ export function StationFormDialog({
                 <FormItem className="flex items-center justify-between rounded-md border border-border p-3">
                   <div className="space-y-0.5">
                     <FormLabel>Active</FormLabel>
-                    <FormDescription>Inactive stations take no tickets.</FormDescription>
+                    <FormDescription>Orders are not sent to an inactive station.</FormDescription>
                   </div>
                   <FormControl>
                     <Switch checked={field.value} onCheckedChange={field.onChange} />
@@ -192,7 +221,7 @@ export function StationFormDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={pending}>
-                {isEdit ? 'Save changes' : 'Create station'}
+                <Check /> {isEdit ? 'Save changes' : 'Create station'}
               </Button>
             </DialogFooter>
           </form>

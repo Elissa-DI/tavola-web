@@ -144,6 +144,43 @@ export interface MFAConfirmResult {
   recovery_codes: string[]
 }
 
+// ─── Own account ────────────────────────────────────────────────────────────
+/** GET /account/profile. */
+export interface AccountProfile {
+  user: AuthUser
+  venue: Venue
+  roles: string[] | null
+  member_since: string
+  /** False for people who have only ever signed in with Google or Apple. */
+  has_password: boolean
+  /** A new address waiting for its owner to open the confirmation link. */
+  pending_email?: string
+  identities: LinkedIdentity[] | null
+  is_last_owner: boolean
+}
+
+export interface UpdateProfileRequest {
+  first_name: string
+  last_name: string
+}
+
+export interface ChangeEmailRequest {
+  new_email: string
+  password: string
+}
+
+export interface DeleteAccountRequest {
+  password: string
+  /** Authenticator or recovery code; required when two-factor is on. */
+  code?: string
+}
+
+/** POST /auth/verify-email. `email` is set when a changed address was confirmed. */
+export interface VerifyEmailResult {
+  message?: string
+  email?: string
+}
+
 // ─── Sessions ───────────────────────────────────────────────────────────────
 export interface SessionInfo {
   id: string

@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { Seo } from '@/components/seo'
-import { AuthCard } from '@/features/auth/components/auth-card'
+import { AuthLayout } from '@/features/auth/components/auth-layout'
 import { ResetPasswordForm } from '@/features/auth/components/reset-password-form'
 
 interface ResetSearch {
@@ -20,12 +20,12 @@ function ResetPasswordPage() {
   return (
     <>
       <Seo title="Reset password" noindex />
-      <AuthCard
+      <AuthLayout
         title="Choose a new password"
         description="Pick a strong password you haven't used here before."
       >
         <ResetPasswordForm token={token} mode="reset" />
-      </AuthCard>
+      </AuthLayout>
     </>
   )
 }

@@ -1,3 +1,4 @@
+import { useIsMobile } from '@/hooks/use-mobile'
 import { QueryClient } from '@tanstack/react-query'
 import {
   createRootRouteWithContext,
@@ -42,11 +43,17 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       throw redirect({ to: '/403' })
     }
   },
-  component: () => (
+  component: Root,
+})
+
+function Root() {
+  // On phones the main button of a screen sits at the bottom, so toasts go on top.
+  const isMobile = useIsMobile()
+  return (
     <>
       <Outlet />
       <SessionExpiredModal />
-      <Toaster richColors closeButton position="bottom-right" />
+      <Toaster richColors closeButton position={isMobile ? 'top-center' : 'bottom-right'} />
     </>
-  ),
-})
+  )
+}

@@ -55,9 +55,8 @@ export const sendReceiptSchema = z.object({
   email: z
     .string()
     .trim()
+    .min(1, 'Email is required')
     .email('Enter a valid email')
-    .max(200)
-    .optional()
-    .or(z.literal('')),
+    .max(200, 'Use at most 200 characters'),
 })
 export type SendReceiptValues = z.infer<typeof sendReceiptSchema>

@@ -1,8 +1,7 @@
 import { useMemo } from 'react'
-import { BellRing, Check, HandPlatter } from 'lucide-react'
+import { BellRing, CheckCheck, Footprints } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { useConfirm } from '@/components/confirm-dialog'
 import { DataTable } from '@/components/data-table'
 import { PageHeader } from '@/components/page-header'
 import { StatGrid } from '@/components/stats'
@@ -15,7 +14,9 @@ import {
   useResolveCall,
 } from '../hooks/use-orders'
 import type { WaiterCall } from '../interfaces'
+import { tableTitle } from '../lib/format'
 import { callColumns } from '../table/call-columns'
+import { CALL_SORTS, callFilters } from '../table/order-filters'
 
 interface Props {
   /** When embedded in another screen (e.g. Orders), hide the PageHeader. */
@@ -26,12 +27,12 @@ interface Props {
 export function CallsScreen({ embedded = false }: Props) {
   const perms = usePermissions()
   const canManage = hasPermission(perms, 'orders.update')
-  const confirm = useConfirm()
 
   const callsQuery = useCalls(true)
   const acknowledge = useAcknowledgeCall()
   const resolve = useResolveCall()
-  const calls = callsQuery.data ?? []
+  const calls = useMemo(() => callsQuery.data ?? [], [callsQuery.data])
+  const filters = useMemo(() => callFilters(calls), [calls])
 
   const pending = calls.filter((c) => c.status === 'pending').length
   const acknowledged = calls.filter((c) => c.status === 'acknowledged').length
@@ -40,24 +41,18 @@ export function CallsScreen({ embedded = false }: Props) {
   const onAcknowledge = async (call: WaiterCall) => {
     try {
       await acknowledge.mutateAsync(call.id)
-      toast.success('Call acknowledged')
+      toast.success(`On the way to ${tableTitle(call.table_label)}`)
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Could not acknowledge the call'))
+      toast.error(getApiErrorMessage(err, 'Could not update the call'))
     }
   }
 
   const onResolve = async (call: WaiterCall) => {
-    const ok = await confirm({
-      title: `Resolve call from ${call.table_label || 'this table'}?`,
-      description: 'Mark this waiter call as handled.',
-      confirmLabel: 'Resolve',
-    })
-    if (!ok) return
     try {
       await resolve.mutateAsync(call.id)
-      toast.success('Call resolved')
+      toast.success(`${tableTitle(call.table_label)} is taken care of`)
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Could not resolve the call'))
+      toast.error(getApiErrorMessage(err, 'Could not close the call'))
     }
   }
 
@@ -87,9 +82,9 @@ export function CallsScreen({ embedded = false }: Props) {
         loading={callsQuery.isLoading}
         columns={3}
         stats={[
-          { label: 'Pending', value: pending, icon: BellRing, accent: 'rose' },
-          { label: 'Acknowledged', value: acknowledged, icon: Check, accent: 'amber' },
-          { label: 'Resolved', value: resolved, icon: HandPlatter, accent: 'emerald' },
+          { label: 'Waiting', value: pending, icon: BellRing, accent: 'rose' },
+          { label: 'On the way', value: acknowledged, icon: Footprints, accent: 'amber' },
+          { label: 'Done', value: resolved, icon: CheckCheck, accent: 'emerald' },
         ]}
       />
 
@@ -97,14 +92,16 @@ export function CallsScreen({ embedded = false }: Props) {
         columns={columns}
         data={calls}
         loading={callsQuery.isLoading}
-        searchColumn="table_label"
-        searchPlaceholder="Search by table…"
+        searchColumn="table"
+        searchPlaceholder="Search a table, note or waiter"
+        filters={filters}
+        sorts={CALL_SORTS}
         emptyState={
           <div className="flex h-40 flex-col items-center justify-center gap-1 text-sm text-muted-foreground">
-            <HandPlatter className="h-6 w-6" />
+            <BellRing className="h-6 w-6" />
             {callsQuery.isError
               ? getApiErrorMessage(callsQuery.error, 'Could not load waiter calls')
-              : 'No waiter calls yet.'}
+              : 'No table has called yet.'}
           </div>
         }
       />

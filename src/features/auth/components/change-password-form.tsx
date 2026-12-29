@@ -13,11 +13,12 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
 import { getAccessToken, refreshSession } from '@/config/axios.config'
-import { getApiErrorMessage, statusOf } from '@/lib/api-error'
+import { getApiErrorMessage } from '@/lib/api-error'
+import { PasswordInput } from '@/features/auth/components/auth-input'
 import { PasswordChecklist } from '@/features/auth/components/password-checklist'
 import { useChangePassword } from '@/features/auth/hooks/use-auth'
+import { accountErrorCode } from '@/features/auth/lib/account-errors'
 import { setMustChangePassword } from '@/features/auth/store/slices/auth.slice'
 import {
   changePasswordSchema,
@@ -63,8 +64,12 @@ export function ChangePasswordForm() {
         form.reset()
       }
     } catch (err) {
-      if (statusOf(err) === 401) {
-        form.setError('current_password', { message: 'That password is incorrect' })
+      if (accountErrorCode(err) === 'wrong_password') {
+        form.setError(
+          'current_password',
+          { message: 'That password is incorrect' },
+          { shouldFocus: true },
+        )
         return
       }
       toast.error(getApiErrorMessage(err, 'Could not update your password'))
@@ -73,7 +78,7 @@ export function ChangePasswordForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <FormField
           control={form.control}
           name="current_password"
@@ -81,9 +86,9 @@ export function ChangePasswordForm() {
             <FormItem>
               <FormLabel>Current password</FormLabel>
               <FormControl>
-                <Input
-                  type="password"
+                <PasswordInput
                   autoComplete="current-password"
+                  placeholder="Your current password"
                   {...field}
                 />
               </FormControl>
@@ -99,7 +104,11 @@ export function ChangePasswordForm() {
             <FormItem>
               <FormLabel>New password</FormLabel>
               <FormControl>
-                <Input type="password" autoComplete="new-password" {...field} />
+                <PasswordInput
+                  autoComplete="new-password"
+                  placeholder="At least 12 characters"
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -115,7 +124,11 @@ export function ChangePasswordForm() {
             <FormItem>
               <FormLabel>Confirm new password</FormLabel>
               <FormControl>
-                <Input type="password" autoComplete="new-password" {...field} />
+                <PasswordInput
+                  autoComplete="new-password"
+                  placeholder="Type it again"
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>

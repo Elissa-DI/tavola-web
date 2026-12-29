@@ -4,6 +4,7 @@ import { Eye, Hash } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { InvoiceStatusBadge } from '@/features/invoices/components/invoice-status-badge'
 import { formatCents, formatDateTime } from '@/features/invoices/format'
+import { balanceOf } from '@/features/invoices/table/invoices-filters'
 import type { Invoice } from '@/features/invoices/interfaces'
 
 /**
@@ -64,10 +65,9 @@ export function invoiceColumns(onView: (id: string) => void): ColumnDef<Invoice>
       header: () => <div className="text-right">Balance</div>,
       cell: ({ row }) => {
         const inv = row.original
-        const balance = Math.max(inv.total_cents - inv.amount_paid_cents, 0)
         return (
           <div className="text-right tabular-nums">
-            {formatCents(balance, inv.currency)}
+            {formatCents(balanceOf(inv), inv.currency)}
           </div>
         )
       },

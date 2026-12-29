@@ -13,13 +13,6 @@ import { StatGrid } from '@/components/stats'
 import { DataTable } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { hasPermission } from '@/lib/access-control'
 import { usePermissions } from '@/store/store.hooks'
@@ -28,37 +21,18 @@ import { useInvoices } from '@/features/invoices/hooks/use-invoices'
 import { invoiceColumns } from '@/features/invoices/table/invoices-columns'
 import { CreateInvoiceDialog } from '@/features/invoices/components/invoice-action-dialogs'
 import { formatCents } from '@/features/invoices/format'
-import type { InvoiceStatus } from '@/features/invoices/interfaces'
-
-type StatusFilter = InvoiceStatus | 'all'
-
-const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
-  { value: 'all', label: 'All statuses' },
-  { value: 'draft', label: 'Draft' },
-  { value: 'open', label: 'Open' },
-  { value: 'paid', label: 'Paid' },
-  { value: 'void', label: 'Void' },
-  { value: 'refunded', label: 'Refunded' },
-]
+import { INVOICE_FILTERS, INVOICE_SORTS } from '@/features/invoices/table/invoices-filters'
 
 export function InvoicesScreen() {
   const perms = usePermissions()
   const canManage = hasPermission(perms, 'invoices.manage')
   const navigate = useNavigate()
 
-  const [status, setStatus] = useState<StatusFilter>('all')
   const [createOpen, setCreateOpen] = useState(false)
 
-  const filter = useMemo(() => (status === 'all' ? {} : { status }), [status])
-
-  // Stats always reflect the full ledger; the table reflects the status filter.
-  const allQuery = useInvoices({})
-  const listQuery = useInvoices(filter)
-
-  const all = useMemo(() => allQuery.data ?? [], [allQuery.data])
-  const invoices = listQuery.data ?? []
-
-  const currency = all[0]?.currency || invoices[0]?.currency || 'USD'
+  const listQuery = useInvoices()
+  const all = useMemo(() => listQuery.data ?? [], [listQuery.data])
+  const currency = all[0]?.currency || 'USD'
 
   const stats = useMemo(() => {
     const collected = all.reduce((s, i) => s + (i.amount_paid_cents ?? 0), 0)
@@ -120,7 +94,7 @@ export function InvoicesScreen() {
         }
       />
 
-      <StatGrid stats={stats} loading={allQuery.isLoading} />
+      <StatGrid stats={stats} loading={listQuery.isLoading} />
 
       {listQuery.isError ? (
         <Card>
@@ -136,28 +110,13 @@ export function InvoicesScreen() {
       ) : (
         <DataTable
           columns={columns}
-          data={invoices}
+          data={all}
           loading={listQuery.isLoading}
           searchColumn="number"
           searchPlaceholder="Search by number…"
           onRowClick={(row) => openDetail(row.id)}
-          toolbar={
-            <Select
-              value={status}
-              onValueChange={(v) => setStatus(v as StatusFilter)}
-            >
-              <SelectTrigger className="w-[160px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {STATUS_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          }
+          filters={INVOICE_FILTERS}
+          sorts={INVOICE_SORTS}
           emptyState={
             <div className="flex flex-col items-center gap-3 py-12 text-center">
               <div className="rounded-full bg-primary/10 p-4 text-primary">
@@ -166,9 +125,7 @@ export function InvoicesScreen() {
               <div>
                 <p className="font-medium">No invoices yet</p>
                 <p className="text-sm text-muted-foreground">
-                  {status === 'all'
-                    ? 'Invoices appear here as orders are billed.'
-                    : 'No invoices match this status.'}
+                  Invoices appear here as orders are billed.
                 </p>
               </div>
             </div>

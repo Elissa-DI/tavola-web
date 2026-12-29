@@ -39,6 +39,14 @@ import {
   promotionColumns,
 } from '@/features/loyalty/table/loyalty-columns'
 import {
+  GUEST_FILTERS,
+  GUEST_SORTS,
+  PROGRAM_FILTERS,
+  PROGRAM_SORTS,
+  PROMOTION_FILTERS,
+  PROMOTION_SORTS,
+} from '@/features/loyalty/table/loyalty-filters'
+import {
   GuestFormDialog,
   ProgramFormDialog,
   PromotionFormDialog,
@@ -334,6 +342,8 @@ export function LoyaltyScreen() {
             loading={programsQuery.isLoading}
             searchColumn="name"
             searchPlaceholder="Search programs…"
+            filters={PROGRAM_FILTERS}
+            sorts={PROGRAM_SORTS}
             toolbar={
               canConfigure ? (
                 <Button onClick={() => setProgramDialog({ open: true, row: null })}>
@@ -357,6 +367,8 @@ export function LoyaltyScreen() {
             loading={promotionsQuery.isLoading}
             searchColumn="name"
             searchPlaceholder="Search promotions…"
+            filters={PROMOTION_FILTERS}
+            sorts={PROMOTION_SORTS}
             toolbar={
               canConfigure ? (
                 <Button onClick={() => setPromoDialog({ open: true, row: null })}>
@@ -378,6 +390,8 @@ export function LoyaltyScreen() {
             loading={guestsQuery.isLoading}
             searchColumn="name"
             searchPlaceholder="Search guests…"
+            filters={GUEST_FILTERS}
+            sorts={GUEST_SORTS}
             onRowClick={(g) => {
               setDetailId(g.id)
               setDetailOpen(true)

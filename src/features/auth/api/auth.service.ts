@@ -1,9 +1,12 @@
 import { authorizedAPI, publicAPI } from '@/config/axios.config'
 import { getDeviceFingerprint } from '@/lib/device-fingerprint'
 import type {
+  AccountProfile,
   ApiEnvelope,
   AuthResult,
+  ChangeEmailRequest,
   ChangePasswordRequest,
+  DeleteAccountRequest,
   ForgotPasswordRequest,
   LinkedIdentity,
   LinkIdentityRequest,
@@ -17,6 +20,8 @@ import type {
   Principal,
   ResetPasswordRequest,
   SessionInfo,
+  UpdateProfileRequest,
+  VerifyEmailResult,
 } from '@/features/auth/interfaces'
 
 function unwrap<T>(data: ApiEnvelope<T>): T {
@@ -95,8 +100,11 @@ export const authService = {
     await authorizedAPI.post('/auth/verify-email/send')
   },
 
-  async confirmVerifyEmail(token: string): Promise<void> {
-    await publicAPI.post('/auth/verify-email', { token })
+  async confirmVerifyEmail(token: string): Promise<VerifyEmailResult> {
+    const res = await publicAPI.post<ApiEnvelope<VerifyEmailResult>>('/auth/verify-email', {
+      token,
+    })
+    return unwrap(res.data)
   },
 
   // ── MFA enrollment ────────────────────────────────────────────────────────
@@ -144,7 +152,31 @@ export const authService = {
     await authorizedAPI.delete('/account/sessions')
   },
 
-  async deleteAccount(): Promise<void> {
-    await authorizedAPI.delete('/account')
+  // ── Own account ───────────────────────────────────────────────────────────
+  async getProfile(): Promise<AccountProfile> {
+    const res = await authorizedAPI.get<ApiEnvelope<AccountProfile>>('/account/profile')
+    return unwrap(res.data)
+  },
+
+  async updateProfile(body: UpdateProfileRequest): Promise<AccountProfile> {
+    const res = await authorizedAPI.patch<ApiEnvelope<AccountProfile>>('/account/profile', body)
+    return unwrap(res.data)
+  },
+
+  async requestEmailChange(body: ChangeEmailRequest): Promise<void> {
+    await authorizedAPI.post('/account/email', body)
+  },
+
+  async cancelEmailChange(): Promise<void> {
+    await authorizedAPI.delete('/account/email')
+  },
+
+  /** Emails a link that lets a Google or Apple user choose a password. */
+  async sendPasswordSetup(): Promise<void> {
+    await authorizedAPI.post('/account/password-setup')
+  },
+
+  async deleteAccount(body: DeleteAccountRequest): Promise<void> {
+    await authorizedAPI.delete('/account', { data: body })
   },
 }

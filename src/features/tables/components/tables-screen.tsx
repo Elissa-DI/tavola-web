@@ -7,6 +7,7 @@ import { DataTable } from '@/components/data-table'
 import { PageHeader } from '@/components/page-header'
 import { StatGrid } from '@/components/stats'
 import { Button } from '@/components/ui/button'
+import { StarterButton } from '@/features/starter'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { hasPermission } from '@/lib/access-control'
 import { usePermissions } from '@/store/store.hooks'
@@ -17,6 +18,7 @@ import {
 } from '../hooks/use-tables'
 import type { Table } from '../interfaces'
 import { tableColumns } from '../table/table-columns'
+import { TABLE_SORTS, tableFilters } from '../table/table-filters'
 import { TableFormDialog } from './table-form-dialog'
 import { TableQrDialog } from './table-qr-dialog'
 import { TableStateDialog } from './table-state-dialog'
@@ -29,7 +31,8 @@ export function TablesScreen() {
   const tablesQuery = useTables()
   const deleteMut = useDeleteTable()
   const releaseMut = useReleaseTable()
-  const tables = tablesQuery.data ?? []
+  const tables = useMemo(() => tablesQuery.data ?? [], [tablesQuery.data])
+  const filters = useMemo(() => tableFilters(tables), [tables])
 
   const [formOpen, setFormOpen] = useState(false)
   const [editTable, setEditTable] = useState<Table | null>(null)
@@ -47,7 +50,10 @@ export function TablesScreen() {
   const releaseTable = async (table: Table) => {
     const ok = await confirm({
       title: `Release ${table.label}?`,
-      description: 'The space returns to available immediately.',
+      description:
+        table.state === 'ordering' || table.state === 'seated'
+          ? 'This table may still have guests or an unpaid order. Releasing it does not cancel or bill the order. A table frees itself once its bill is paid.'
+          : 'The space returns to available immediately.',
       confirmLabel: 'Release',
     })
     if (!ok) return
@@ -105,14 +111,17 @@ export function TablesScreen() {
         description="Floor zones, capacity, QR codes and live service state."
         actions={
           canManage ? (
-            <Button
-              onClick={() => {
-                setEditTable(null)
-                setFormOpen(true)
-              }}
-            >
-              <Plus className="h-4 w-4" /> New space
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <StarterButton kind="tables" count={tablesQuery.data?.length} />
+              <Button
+                onClick={() => {
+                  setEditTable(null)
+                  setFormOpen(true)
+                }}
+              >
+                <Plus className="h-4 w-4" /> New space
+              </Button>
+            </div>
           ) : undefined
         }
       />
@@ -132,13 +141,20 @@ export function TablesScreen() {
         data={tables}
         loading={tablesQuery.isLoading}
         searchColumn="label"
-        searchPlaceholder="Search tables & rooms…"
+        searchPlaceholder="Search spaces, e.g. Table 4"
+        filters={filters}
+        sorts={TABLE_SORTS}
         emptyState={
-          <div className="flex h-40 flex-col items-center justify-center gap-1 text-sm text-muted-foreground">
+          <div className="flex min-h-40 flex-col items-center justify-center gap-3 px-4 py-6 text-center text-sm text-muted-foreground">
             <LayoutGrid className="h-6 w-6" />
             {tablesQuery.isError
               ? getApiErrorMessage(tablesQuery.error, 'Could not load tables')
-              : 'No tables or rooms yet.'}
+              : canManage
+                ? 'No tables or rooms yet. Start from suggestions or add your own.'
+                : 'No tables or rooms yet.'}
+            {canManage && !tablesQuery.isError && (
+              <StarterButton kind="tables" count={tablesQuery.data?.length} />
+            )}
           </div>
         }
       />

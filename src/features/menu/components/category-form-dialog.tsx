@@ -27,22 +27,22 @@ import { Textarea } from '@/components/ui/textarea'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { useCreateCategory, useUpdateCategory } from '../hooks/use-menu'
 import type { MenuCategory } from '../interfaces'
-import {
-  categoryDefaults,
-  categorySchema,
-  type CategoryFormValues,
-} from '../schemas/menu.schema'
+import { categorySchema, type CategoryFormValues } from '../schemas/menu.schema'
+import { NumberInput } from './number-input'
 
 interface CategoryFormDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   category?: MenuCategory | null
+  /** Where a new category goes: after the existing ones. */
+  nextOrder: number
 }
 
 export function CategoryFormDialog({
   open,
   onOpenChange,
   category,
+  nextOrder,
 }: CategoryFormDialogProps) {
   const isEdit = !!category
   const createMut = useCreateCategory()
@@ -50,7 +50,7 @@ export function CategoryFormDialog({
 
   const form = useForm<CategoryFormValues>({
     resolver: zodResolver(categorySchema),
-    defaultValues: categoryDefaults,
+    defaultValues: { name: '', description: '', sort_order: 0, active: true },
   })
 
   useEffect(() => {
@@ -63,9 +63,9 @@ export function CategoryFormDialog({
             sort_order: category.sort_order ?? 0,
             active: category.active,
           }
-        : categoryDefaults,
+        : { name: '', description: '', sort_order: nextOrder, active: true },
     )
-  }, [open, category, form])
+  }, [open, category, nextOrder, form])
 
   const onSubmit = async (values: CategoryFormValues) => {
     try {
@@ -102,7 +102,7 @@ export function CategoryFormDialog({
                 <FormItem>
                   <FormLabel>Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Starters" {...field} />
+                    <Input placeholder="e.g. Starters" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -115,7 +115,7 @@ export function CategoryFormDialog({
                 <FormItem>
                   <FormLabel>Description</FormLabel>
                   <FormControl>
-                    <Textarea rows={2} placeholder="Optional" {...field} />
+                    <Textarea rows={2} placeholder="e.g. Small plates to open the meal (optional)" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -126,20 +126,9 @@ export function CategoryFormDialog({
               name="sort_order"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Sort order</FormLabel>
+                  <FormLabel>Menu order</FormLabel>
                   <FormControl>
-                    <Input
-                      type="number"
-                      min={0}
-                      value={field.value}
-                      onChange={(e) =>
-                        field.onChange(
-                          Number.isNaN(e.target.valueAsNumber)
-                            ? 0
-                            : e.target.valueAsNumber,
-                        )
-                      }
-                    />
+                    <NumberInput placeholder="e.g. 1" {...field} />
                   </FormControl>
                   <FormDescription>Lower numbers appear first.</FormDescription>
                   <FormMessage />
@@ -153,7 +142,7 @@ export function CategoryFormDialog({
                 <FormItem className="flex items-center justify-between rounded-md border border-border p-3">
                   <div className="space-y-0.5">
                     <FormLabel>Active</FormLabel>
-                    <FormDescription>Hidden categories stay off the menu.</FormDescription>
+                    <FormDescription>A hidden category and its dishes stay off the guest menu.</FormDescription>
                   </div>
                   <FormControl>
                     <Switch checked={field.value} onCheckedChange={field.onChange} />

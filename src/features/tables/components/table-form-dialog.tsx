@@ -29,6 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { getApiErrorMessage } from '@/lib/api-error'
 import { useCreateTable, useUpdateTable } from '../hooks/use-tables'
 import { TABLE_KINDS, type Table, type TablePayload } from '../interfaces'
@@ -68,6 +69,7 @@ export function TableFormDialog({ open, onOpenChange, table }: TableFormDialogPr
             kind: table.kind,
             zone: table.zone ?? '',
             seats: table.seats ?? 0,
+            active: table.active,
           }
         : tableDefaults,
     )
@@ -79,6 +81,7 @@ export function TableFormDialog({ open, onOpenChange, table }: TableFormDialogPr
       kind: values.kind,
       zone: values.zone,
       seats: values.seats,
+      active: values.active,
     }
     try {
       if (isEdit && table) {
@@ -114,7 +117,7 @@ export function TableFormDialog({ open, onOpenChange, table }: TableFormDialogPr
                 <FormItem>
                   <FormLabel>Label</FormLabel>
                   <FormControl>
-                    <Input placeholder="T-12 / Garden Suite" {...field} />
+                    <Input placeholder="e.g. Table 12 or Garden Suite" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -130,7 +133,7 @@ export function TableFormDialog({ open, onOpenChange, table }: TableFormDialogPr
                     <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue />
+                          <SelectValue placeholder="Choose table or room" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -150,16 +153,19 @@ export function TableFormDialog({ open, onOpenChange, table }: TableFormDialogPr
                 name="seats"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Capacity</FormLabel>
+                    <FormLabel>Seats</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
                         min={0}
-                        value={field.value}
+                        inputMode="numeric"
+                        placeholder="e.g. 4"
+                        {...field}
+                        value={field.value ?? ''}
                         onChange={(e) =>
                           field.onChange(
                             Number.isNaN(e.target.valueAsNumber)
-                              ? 0
+                              ? undefined
                               : e.target.valueAsNumber,
                           )
                         }
@@ -177,10 +183,27 @@ export function TableFormDialog({ open, onOpenChange, table }: TableFormDialogPr
                 <FormItem>
                   <FormLabel>Zone</FormLabel>
                   <FormControl>
-                    <Input placeholder="Terrace, Main hall…" {...field} />
+                    <Input placeholder="e.g. Terrace" {...field} />
                   </FormControl>
                   <FormDescription>Optional floor grouping.</FormDescription>
                   <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="active"
+              render={({ field }) => (
+                <FormItem className="flex items-center justify-between gap-4 space-y-0 rounded-md border border-border p-3">
+                  <div className="space-y-0.5">
+                    <FormLabel>Active</FormLabel>
+                    <FormDescription>
+                      Switched off, guests who scan its QR code cannot use it.
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch checked={field.value} onCheckedChange={field.onChange} />
+                  </FormControl>
                 </FormItem>
               )}
             />

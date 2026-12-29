@@ -3,9 +3,12 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowLeft,
   Ban,
+  ClipboardList,
   Download,
   Mail,
+  MoreHorizontal,
   Pencil,
+  Printer,
   Sparkles,
   Tag,
   Undo2,
@@ -15,51 +18,49 @@ import { toast } from 'sonner'
 
 import { getApiErrorMessage, statusOf } from '@/lib/api-error'
 import { hasPermission } from '@/lib/access-control'
-import { usePermissions } from '@/store/store.hooks'
+import { useCurrentVenue, usePermissions } from '@/store/store.hooks'
 import { useConfirm } from '@/components/confirm-dialog'
-import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { Separator } from '@/components/ui/separator'
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 
-import {
-  useInvoice,
-  useSendReceipt,
-  useVoidInvoice,
-} from '@/features/invoices/hooks/use-invoices'
+import { useInvoice, useVoidInvoice } from '@/features/invoices/hooks/use-invoices'
 import { invoiceService } from '@/features/invoices/api/invoices.service'
 import { formatCents, formatDateTime } from '@/features/invoices/format'
-import { InvoiceStatusBadge } from '@/features/invoices/components/invoice-status-badge'
+import { InvoiceBill } from '@/features/invoices/components/invoice-bill'
+import { PaymentTimeline } from '@/features/invoices/components/payment-timeline'
 import {
   ChargesDialog,
   PayInvoiceDialog,
   RefundInvoiceDialog,
+  SendReceiptDialog,
 } from '@/features/invoices/components/invoice-action-dialogs'
 import { ApplyPromotionDialog } from '@/features/invoices/components/apply-promotion-dialog'
 import { useAutoDiscount } from '@/features/loyalty/hooks/use-loyalty'
+import { orderCode } from '@/features/orders/lib/format'
 
 export function InvoiceDetail({ invoiceId }: { invoiceId: string }) {
   const perms = usePermissions()
   const canManage = hasPermission(perms, 'invoices.manage')
+  const canViewOrders = hasPermission(perms, 'orders.view')
+  const venue = useCurrentVenue()
   const canRefund = hasPermission(perms, 'invoices.refund')
   const navigate = useNavigate()
   const confirm = useConfirm()
 
   const { data: invoice, isLoading, isError, error } = useInvoice(invoiceId)
   const voidInvoice = useVoidInvoice(invoiceId)
-  const sendReceipt = useSendReceipt(invoiceId)
   const autoDiscount = useAutoDiscount()
 
   const [payOpen, setPayOpen] = useState(false)
+  const [receiptOpen, setReceiptOpen] = useState(false)
   const [refundOpen, setRefundOpen] = useState(false)
   const [chargesOpen, setChargesOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
@@ -78,9 +79,10 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: string }) {
     return (
       <div className="space-y-6">
         {backLink}
-        <Skeleton className="h-9 w-48" />
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-32 w-full" />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <Skeleton className="h-[34rem] w-full rounded-xl" />
+          <Skeleton className="h-72 w-full rounded-xl max-lg:order-first" />
+        </div>
       </div>
     )
   }
@@ -107,6 +109,11 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: string }) {
   const refundable = invoice.status === 'paid'
   const balance = Math.max(invoice.total_cents - invoice.amount_paid_cents, 0)
 
+  const collected = invoice.total_cents > 0
+    ? Math.min(100, Math.round((invoice.amount_paid_cents / invoice.total_cents) * 100))
+    : 100
+  const money = (cents: number) => formatCents(cents, invoice.currency)
+
   const download = async () => {
     setDownloading(true)
     try {
@@ -116,14 +123,6 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: string }) {
     } finally {
       setDownloading(false)
     }
-  }
-
-  const emailReceipt = () => {
-    sendReceipt.mutate(undefined, {
-      onSuccess: () => toast.success('Receipt emailed'),
-      onError: (err) =>
-        toast.error(getApiErrorMessage(err, 'Could not email the receipt')),
-    })
   }
 
   const doVoid = async () => {
@@ -172,177 +171,152 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: string }) {
     )
   }
 
+  const pdfButton = (
+    <Button variant="outline" className="flex-1" onClick={download} disabled={downloading}>
+      <Download /> {downloading ? 'Preparing…' : 'PDF'}
+    </Button>
+  )
+
   return (
     <div className="space-y-6">
-      {backLink}
-
-      <PageHeader
-        title={`Invoice ${invoice.number}`}
-        description={`Issued ${formatDateTime(invoice.issued_at)}${
-          invoice.guest_name ? ` · ${invoice.guest_name}` : ''
-        }`}
-        actions={<InvoiceStatusBadge status={invoice.status} />}
-      />
-
-      {/* Actions */}
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={download} disabled={downloading}>
-          <Download className="h-4 w-4" />
-          {downloading ? 'Opening…' : 'Receipt PDF'}
-        </Button>
-        {canManage && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={emailReceipt}
-            disabled={sendReceipt.isPending}
-          >
-            <Mail className="h-4 w-4" />
-            {sendReceipt.isPending ? 'Sending…' : 'Email receipt'}
-          </Button>
-        )}
-        {canManage && payable && (
-          <>
-            <Button variant="outline" size="sm" onClick={() => setChargesOpen(true)}>
-              <Pencil className="h-4 w-4" />
-              Adjust charges
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setApplyOpen(true)}>
-              <Tag className="h-4 w-4" />
-              Apply promotion
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={doAutoDiscount}
-              disabled={autoDiscount.isPending}
-            >
-              <Sparkles className="h-4 w-4" />
-              Apply best discount
-            </Button>
-            <Button size="sm" onClick={() => setPayOpen(true)}>
-              <Wallet className="h-4 w-4" />
-              Take payment
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={doVoid}
-              disabled={voidInvoice.isPending}
-            >
-              <Ban className="h-4 w-4" />
-              Void
-            </Button>
-          </>
-        )}
-        {canRefund && refundable && (
-          <Button variant="destructive" size="sm" onClick={() => setRefundOpen(true)}>
-            <Undo2 className="h-4 w-4" />
-            Refund
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {backLink}
+        {invoice.order_id && canViewOrders && (
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/orders/$orderId" params={{ orderId: invoice.order_id }}>
+              <ClipboardList /> Order {orderCode(invoice.order_id)}
+            </Link>
           </Button>
         )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Line items */}
-        <Card className="lg:col-span-2">
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Item</TableHead>
-                  <TableHead className="text-right">Qty</TableHead>
-                  <TableHead className="text-right">Unit</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(invoice.items ?? []).length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="text-center text-muted-foreground">
-                      No line items.
-                    </TableCell>
-                  </TableRow>
-                )}
-                {(invoice.items ?? []).map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>{item.description}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {item.quantity}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatCents(item.unit_price_cents, invoice.currency)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatCents(item.line_total_cents, invoice.currency)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <InvoiceBill invoice={invoice} venueName={venue?.name ?? 'Your venue'} balance={balance} />
 
-        {/* Totals */}
-        <Card>
-          <CardContent className="space-y-1 p-5 text-sm">
-            <Row label="Subtotal" value={formatCents(invoice.subtotal_cents, invoice.currency)} />
-            <Row label="Tax" value={formatCents(invoice.tax_cents, invoice.currency)} />
-            <Row label="Tip" value={formatCents(invoice.tip_cents, invoice.currency)} />
-            <Row
-              label="Discount"
-              value={`− ${formatCents(invoice.discount_cents, invoice.currency)}`}
-            />
-            <Separator className="my-2" />
-            <Row
-              label="Total"
-              value={formatCents(invoice.total_cents, invoice.currency)}
-              strong
-            />
-            <Row label="Paid" value={formatCents(invoice.amount_paid_cents, invoice.currency)} />
-            <Row label="Balance" value={formatCents(balance, invoice.currency)} strong />
-          </CardContent>
-        </Card>
-      </div>
+        <aside className="max-lg:contents lg:sticky lg:top-20 lg:space-y-6">
+          <Card className="max-lg:order-first">
+            <CardContent className="space-y-5 p-5">
+              <div>
+                <h1 className="font-sans text-sm font-medium tracking-normal text-muted-foreground">
+                  Invoice {invoice.number}
+                </h1>
+                <p className="mt-2 font-display text-3xl font-semibold tabular-nums">
+                  {money(payable ? balance : invoice.total_cents)}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {payable
+                    ? 'Balance due'
+                    : invoice.status === 'paid'
+                      ? `Paid ${formatDateTime(invoice.paid_at)}`
+                      : invoice.status === 'void'
+                        ? `Voided ${formatDateTime(invoice.voided_at)}`
+                        : 'Refunded'}
+                </p>
+              </div>
 
-      {/* Payments */}
-      {(invoice.payments ?? []).length > 0 && (
-        <Card>
-          <CardContent className="space-y-2 p-5">
-            <h3 className="text-sm font-medium">Payments</h3>
-            <div className="space-y-1 text-sm">
-              {(invoice.payments ?? []).map((p) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between rounded-md border border-border px-3 py-2"
-                >
-                  <span className="capitalize text-muted-foreground">
-                    {p.method.replace('_', ' ')} · {p.status}
-                  </span>
-                  <span className={p.amount_cents < 0 ? 'text-destructive' : ''}>
-                    {formatCents(p.amount_cents, p.currency || invoice.currency)}
-                  </span>
+              {payable && invoice.amount_paid_cents > 0 && (
+                <div className="space-y-1.5">
+                  <div
+                    role="progressbar"
+                    aria-label="Paid so far"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={collected}
+                    className="h-2 overflow-hidden rounded-full bg-muted"
+                  >
+                    <div
+                      className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
+                      style={{ width: `${collected}%` }}
+                    />
+                  </div>
+                  <p className="text-xs tabular-nums text-muted-foreground">
+                    {money(invoice.amount_paid_cents)} of {money(invoice.total_cents)} paid
+                  </p>
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+              )}
 
-      {/* Sub-dialogs */}
+              <div className="space-y-2">
+                {canManage && payable && (
+                  <Button size="lg" className="w-full" onClick={() => setPayOpen(true)}>
+                    <Wallet /> Take payment
+                  </Button>
+                )}
+                {canManage && refundable && (
+                  <Button size="lg" className="w-full" onClick={() => setReceiptOpen(true)}>
+                    <Mail /> Send receipt
+                  </Button>
+                )}
+                {canRefund && refundable && (
+                  <Button
+                    variant="outline"
+                    className="w-full text-destructive hover:text-destructive"
+                    onClick={() => setRefundOpen(true)}
+                  >
+                    <Undo2 /> Refund
+                  </Button>
+                )}
+                <div className="flex gap-2">
+                  <Button variant="outline" className="flex-1" onClick={() => window.print()}>
+                    <Printer /> Print
+                  </Button>
+                  {pdfButton}
+                  {canManage && !refundable && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="icon" aria-label="More actions">
+                          <MoreHorizontal />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-56">
+                        <DropdownMenuItem onSelect={() => setReceiptOpen(true)}>
+                          <Mail /> {payable ? 'Email this bill' : 'Email a copy'}
+                        </DropdownMenuItem>
+                        {payable && (
+                          <>
+                            <DropdownMenuItem onSelect={() => setChargesOpen(true)}>
+                              <Pencil /> Tax, tip and discount
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => setApplyOpen(true)}>
+                              <Tag /> Apply a promotion
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={autoDiscount.isPending}
+                              onSelect={() => void doAutoDiscount()}
+                            >
+                              <Sparkles /> Find the best discount
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              disabled={voidInvoice.isPending}
+                              className="text-destructive focus:text-destructive"
+                              onSelect={() => void doVoid()}
+                            >
+                              <Ban /> Void this invoice
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="space-y-4 p-5">
+              <h2 className="text-base font-semibold">Payments</h2>
+              <PaymentTimeline payments={invoice.payments ?? []} currency={invoice.currency} />
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
+
       <PayInvoiceDialog invoice={invoice} open={payOpen} onOpenChange={setPayOpen} />
       <RefundInvoiceDialog invoice={invoice} open={refundOpen} onOpenChange={setRefundOpen} />
+      <SendReceiptDialog invoice={invoice} open={receiptOpen} onOpenChange={setReceiptOpen} />
       <ChargesDialog invoice={invoice} open={chargesOpen} onOpenChange={setChargesOpen} />
       <ApplyPromotionDialog invoice={invoice} open={applyOpen} onOpenChange={setApplyOpen} />
-    </div>
-  )
-}
-
-function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-muted-foreground">{label}</span>
-      <span className={strong ? 'font-semibold tabular-nums' : 'tabular-nums'}>{value}</span>
     </div>
   )
 }

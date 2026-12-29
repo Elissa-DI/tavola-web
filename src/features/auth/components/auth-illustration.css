@@ -1,0 +1,126 @@
+/*
+ * Motion for the built-in auth illustration. Everything loops slowly and only
+ * moves when the visitor has not asked for reduced motion.
+ */
+.auth-art {
+  --paper: var(--background);
+}
+.dark .auth-art {
+  --paper: var(--foreground);
+}
+.auth-art * {
+  transform-box: fill-box;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-art .lamp {
+    transform-box: view-box;
+    transform-origin: 240px 0;
+    animation: auth-sway 7s ease-in-out infinite;
+  }
+  .auth-art .cloche {
+    transform-origin: 85% 100%;
+    animation: auth-lift 8s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  }
+  .auth-art .steam {
+    animation: auth-steam 8s ease-out infinite;
+  }
+  .auth-art .steam-2 {
+    animation-delay: 0.35s;
+  }
+  .auth-art .steam-3 {
+    animation-delay: 0.7s;
+  }
+  .auth-art .float {
+    animation: auth-float 6s ease-in-out infinite;
+  }
+  .auth-art .float-2 {
+    animation-delay: -2s;
+  }
+  .auth-art .float-3 {
+    animation-delay: -4s;
+  }
+  .auth-art .tick {
+    stroke-dasharray: 26;
+    animation: auth-tick 8s ease-out infinite;
+  }
+  .auth-art .glow {
+    animation: auth-glow 7s ease-in-out infinite;
+  }
+}
+
+/* Without motion the lid rests open, so the drawing still tells its story. */
+@media (prefers-reduced-motion: reduce) {
+  .auth-art .cloche {
+    transform-origin: 85% 100%;
+    transform: translateY(-34px) rotate(14deg);
+  }
+}
+
+@keyframes auth-sway {
+  0%,
+  100% {
+    transform: rotate(-1.6deg);
+  }
+  50% {
+    transform: rotate(1.6deg);
+  }
+}
+@keyframes auth-lift {
+  0%,
+  12%,
+  88%,
+  100% {
+    transform: none;
+  }
+  28%,
+  70% {
+    transform: translateY(-34px) rotate(14deg);
+  }
+}
+@keyframes auth-steam {
+  0%,
+  22% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  42% {
+    opacity: 0.75;
+  }
+  72%,
+  100% {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+@keyframes auth-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+@keyframes auth-tick {
+  0%,
+  30% {
+    stroke-dashoffset: 26;
+  }
+  40%,
+  92% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 26;
+  }
+}
+@keyframes auth-glow {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}

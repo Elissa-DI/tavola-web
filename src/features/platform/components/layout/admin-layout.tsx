@@ -6,6 +6,7 @@ import { ThemeSwitch } from '@/features/app-shell/components/layout/theme-switch
 import { useAppDispatch, useAppSelector } from '@/store/store.hooks'
 import { setSidebarOpen } from '@/store/ui.slice'
 import { AdminAccountMenu } from './admin-account-menu'
+import { AdminSearch } from './admin-search'
 import { AdminSidebar } from './admin-sidebar'
 import { CONSOLE_SIDEBAR_THEME } from './console-theme'
 
@@ -31,6 +32,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
             <span className="truncate">Platform console</span>
           </span>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            <AdminSearch />
             <ThemeSwitch />
             <AdminAccountMenu />
           </div>

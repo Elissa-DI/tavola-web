@@ -1,5 +1,6 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import {
+  CircleSlash,
   DoorOpen,
   MapPin,
   Pencil,
@@ -76,12 +77,12 @@ export function tableColumns({
             {row.original.zone}
           </span>
         ) : (
-          <span className="text-muted-foreground">—</span>
+          <span className="text-muted-foreground">None</span>
         ),
     },
     {
       accessorKey: 'seats',
-      header: 'Capacity',
+      header: 'Seats',
       cell: ({ row }) => (
         <span className="inline-flex items-center gap-1 tabular-nums">
           <Users className="h-3.5 w-3.5 text-muted-foreground" />
@@ -96,9 +97,16 @@ export function tableColumns({
         const meta = STATE_META[row.original.state] ?? STATE_META.available
         const Icon = meta.icon
         return (
-          <Badge className={cn('gap-1 hover:opacity-90', meta.badge)}>
-            <Icon className="h-3 w-3" /> {meta.label}
-          </Badge>
+          <div className="flex flex-wrap gap-1">
+            <Badge className={cn('gap-1 hover:opacity-90', meta.badge)}>
+              <Icon className="h-3 w-3" /> {meta.label}
+            </Badge>
+            {!row.original.active && (
+              <Badge variant="secondary" className="gap-1">
+                <CircleSlash className="h-3 w-3" /> Inactive
+              </Badge>
+            )}
+          </div>
         )
       },
     },

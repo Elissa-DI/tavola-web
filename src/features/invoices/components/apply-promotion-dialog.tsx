@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Tag } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -95,13 +96,13 @@ export function ApplyPromotionDialog({
                 <FormItem>
                   <FormLabel>Promotion code</FormLabel>
                   <FormControl>
-                    <Input placeholder="SAVE10" autoComplete="off" {...field} />
+                    <Input placeholder="e.g. SAVE10" autoComplete="off" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <DialogFooter>
+            <DialogFooter className='gap-2 sm:gap-0'>
               <Button
                 type="button"
                 variant="outline"
@@ -111,6 +112,7 @@ export function ApplyPromotionDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={apply.isPending}>
+                <Tag />
                 {apply.isPending ? 'Applying…' : 'Apply promotion'}
               </Button>
             </DialogFooter>

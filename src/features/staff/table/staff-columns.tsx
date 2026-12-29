@@ -1,151 +1,164 @@
 import type { ColumnDef } from '@tanstack/react-table'
+import { Activity, CalendarDays, Clock, MailCheck, ShieldCheck, UserRound, Users } from 'lucide-react'
+
+import type { SortOption, TableFilter } from '@/components/data-table'
 import {
-  CheckCircle2,
-  Mail,
-  MoreHorizontal,
-  Pause,
-  Play,
-  ShieldCheck,
-  Trash2,
-  User as UserIcon,
-} from 'lucide-react'
+  OnShiftBadge,
+  RoleBadges,
+  StaffStatusBadge,
+} from '@/features/staff/components/staff-badges'
+import { StaffMenu } from '@/features/staff/components/staff-menu'
+import type { StaffActions } from '@/features/staff/hooks/use-staff-actions'
+import type { Staff } from '@/features/staff/interfaces'
+import { dateOnly, nameOf, statusOfStaff } from '@/features/staff/lib/staff'
 
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { cn } from '@/lib/utils'
-import type { Staff, StaffStatus } from '@/features/staff/interfaces'
+const YES_NO = [
+  { value: 'yes', label: 'Yes' },
+  { value: 'no', label: 'No' },
+]
+const yesNo = (b: boolean) => (b ? 'yes' : 'no')
 
-const STATUS: Record<string, { label: string; className: string }> = {
-  active: { label: 'Active', className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' },
-  invited: { label: 'Invited', className: 'bg-champagne text-champagne-foreground' },
-  disabled: { label: 'Suspended', className: 'bg-muted text-muted-foreground' },
-  deleted: { label: 'Removed', className: 'bg-destructive/15 text-destructive' },
+/** Role choices come from the people listed, so every option matches someone. */
+export function staffFilters(staff: Staff[], withRemoved: boolean): TableFilter<Staff>[] {
+  const roles = [...new Set(staff.flatMap((s) => s.roles.map((r) => r.name)))].sort()
+  return [
+    {
+      id: 'role',
+      label: 'Role',
+      type: 'select',
+      icon: Users,
+      options: [
+        ...roles.map((name) => ({ value: name, label: name })),
+        { value: '', label: 'No role' },
+      ],
+      value: (s) => (s.roles.length ? s.roles.map((r) => r.name) : ''),
+    },
+    {
+      id: 'status',
+      label: 'Status',
+      type: 'select',
+      icon: UserRound,
+      options: [
+        { value: 'active', label: 'Active' },
+        { value: 'invited', label: 'Invited' },
+        { value: 'disabled', label: 'Suspended' },
+        ...(withRemoved ? [{ value: 'deleted', label: 'Removed' }] : []),
+      ],
+      value: statusOfStaff,
+    },
+    {
+      id: 'shift',
+      label: 'On shift now',
+      type: 'select',
+      icon: Activity,
+      options: YES_NO,
+      value: (s) => yesNo(s.on_shift),
+    },
+    {
+      id: 'mfa',
+      label: 'Two-step sign-in',
+      type: 'select',
+      icon: ShieldCheck,
+      options: YES_NO,
+      value: (s) => yesNo(s.mfa_enabled),
+    },
+    {
+      id: 'verified',
+      label: 'Email verified',
+      type: 'select',
+      icon: MailCheck,
+      options: YES_NO,
+      value: (s) => yesNo(s.email_verified),
+    },
+    { id: 'joined', label: 'Joined', type: 'date', icon: CalendarDays, value: (s) => s.created_at },
+    {
+      id: 'seen',
+      label: 'Last sign-in',
+      type: 'date',
+      icon: Clock,
+      value: (s) => s.last_sign_in_at,
+    },
+  ]
 }
 
-function StaffStatusBadge({ status }: { status: StaffStatus }) {
-  const s = STATUS[status] ?? { label: status, className: 'bg-muted text-muted-foreground' }
-  return (
-    <Badge variant="outline" className={cn('border-transparent', s.className)}>
-      {s.label}
-    </Badge>
-  )
-}
+export const staffSorts: SortOption<Staff>[] = [
+  { id: 'name', label: 'Name', value: nameOf },
+  { id: 'role', label: 'Role', value: (s) => s.roles.map((r) => r.name).join(', ') },
+  { id: 'status', label: 'Status', value: statusOfStaff },
+  { id: 'joined', label: 'Date joined', value: (s) => new Date(s.created_at).getTime() },
+  {
+    id: 'seen',
+    label: 'Last sign-in',
+    value: (s) => (s.last_sign_in_at ? new Date(s.last_sign_in_at).getTime() : null),
+  },
+]
 
-export interface StaffActions {
-  canManage: boolean
-  onSetStatus: (staff: Staff, status: 'active' | 'disabled') => void
-  onRemove: (staff: Staff) => void
-}
-
-export function staffColumns({ canManage, onSetStatus, onRemove }: StaffActions): ColumnDef<Staff>[] {
-  const cols: ColumnDef<Staff>[] = [
+export function staffColumns(actions: StaffActions, onEdit: (s: Staff) => void): ColumnDef<Staff>[] {
+  const columns: ColumnDef<Staff>[] = [
     {
       id: 'name',
       header: 'Name',
-      // Name and email together, so the search box finds either.
-      accessorFn: (s) => `${s.first_name} ${s.last_name} ${s.email}`.trim(),
-      cell: ({ row }) => {
-        const s = row.original
-        const name = `${s.first_name} ${s.last_name}`.trim()
-        return (
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <UserIcon className="h-4 w-4" />
-            </span>
-            <span className="font-medium">{name || '—'}</span>
+      // Name, email and roles together, so the search box finds any of them.
+      accessorFn: (s) =>
+        `${s.first_name} ${s.last_name} ${s.email} ${s.roles.map((r) => r.name).join(' ')}`.trim(),
+      cell: ({ row: { original: s } }) => (
+        <div className="flex items-center gap-2">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold uppercase text-primary">
+            {nameOf(s).slice(0, 1)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-medium">
+              {nameOf(s)}
+              {actions.isMe(s) && <span className="text-muted-foreground"> (you)</span>}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">{s.email}</p>
           </div>
-        )
-      },
+        </div>
+      ),
+    },
+    { id: 'roles', header: 'Roles', cell: ({ row }) => <RoleBadges staff={row.original} /> },
+    {
+      id: 'status',
+      header: 'Status',
+      cell: ({ row }) => <StaffStatusBadge staff={row.original} />,
     },
     {
-      accessorKey: 'email',
-      header: 'Email',
+      id: 'shift',
+      header: 'Shift',
+      cell: ({ row }) => <OnShiftBadge on={row.original.on_shift} />,
+    },
+    {
+      id: 'mfa',
+      header: 'Two-step sign-in',
+      cell: ({ row }) =>
+        row.original.mfa_enabled ? (
+          <span className="inline-flex items-center gap-1 text-xs">
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> On
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">Off</span>
+        ),
+    },
+    {
+      id: 'joined',
+      header: 'Joined',
       cell: ({ row }) => (
-        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-          <Mail className="h-3.5 w-3.5" />
-          {row.original.email}
+        <span className="whitespace-nowrap text-muted-foreground">
+          {dateOnly(row.original.created_at)}
         </span>
       ),
     },
-    {
-      accessorKey: 'status',
-      header: 'Status',
-      cell: ({ row }) => <StaffStatusBadge status={row.original.status} />,
-    },
-    {
-      id: 'security',
-      header: 'Security',
-      cell: ({ row }) => {
-        const s = row.original
-        return (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            {s.email_verified && (
-              <span className="inline-flex items-center gap-1">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                Verified
-              </span>
-            )}
-            {s.mfa_enabled && (
-              <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
-                MFA
-              </span>
-            )}
-          </div>
-        )
-      },
-    },
   ]
-
-  if (canManage) {
-    cols.push({
+  if (actions.canManage) {
+    columns.push({
       id: 'actions',
       header: () => <span className="sr-only">Actions</span>,
-      cell: ({ row }) => {
-        const s = row.original
-        const isActive = s.status === 'active'
-        return (
-          <div className="flex justify-end">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="ghost" aria-label="Staff actions">
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {isActive ? (
-                  <DropdownMenuItem onClick={() => onSetStatus(s, 'disabled')}>
-                    <Pause className="h-4 w-4" />
-                    Suspend
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem onClick={() => onSetStatus(s, 'active')}>
-                    <Play className="h-4 w-4" />
-                    Activate
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onClick={() => onRemove(s)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Remove
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        )
-      },
+      cell: ({ row }) => (
+        <div className="flex justify-end">
+          <StaffMenu staff={row.original} actions={actions} onEdit={onEdit} />
+        </div>
+      ),
     })
   }
-
-  return cols
+  return columns
 }

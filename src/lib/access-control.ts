@@ -44,6 +44,7 @@ export const BASE_AUTHENTICATED_PATHS = [
   '/settings/security',
   '/settings/sessions',
   '/notifications',
+  '/shifts/mine',
   '/change-password',
   '/403',
 ]
@@ -61,6 +62,7 @@ export interface SectionPermissionRule {
 export const SECTION_PERMISSIONS: SectionPermissionRule[] = [
   { prefix: '/menu', anyOf: ['menu.view', 'menu.manage'] },
   { prefix: '/tables', anyOf: ['tables.view', 'tables.manage'] },
+  { prefix: '/board', anyOf: ['stations.view'] },
   { prefix: '/stations', anyOf: ['stations.view', 'stations.manage'] },
   { prefix: '/orders', anyOf: ['orders.view', 'orders.create', 'orders.update'] },
   { prefix: '/calls', anyOf: ['orders.view', 'orders.update'] },
@@ -68,8 +70,10 @@ export const SECTION_PERMISSIONS: SectionPermissionRule[] = [
   { prefix: '/invoices', anyOf: ['invoices.view', 'invoices.manage'] },
   { prefix: '/loyalty', anyOf: ['loyalty.view', 'loyalty.configure'] },
   { prefix: '/staff', anyOf: ['users.view', 'users.manage', 'roles.view', 'roles.manage'] },
+  { prefix: '/shifts', anyOf: ['shifts.view', 'shifts.manage'] },
   { prefix: '/subscription', anyOf: ['venue.view', 'venue.manage_modules'] },
   { prefix: '/reports', anyOf: ['reports.view'] },
+  { prefix: '/audits', anyOf: ['audit.view'] },
 ]
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -124,6 +128,17 @@ export const isPathAllowed = (path: string, perms: string[]): boolean => {
 
   // Unknown app path — deny (fail-safe). Real routes are listed above.
   return false
+}
+
+/**
+ * The page someone works from. Kitchen and bar staff cook from the station
+ * board, waiters serve from the orders page, everyone else gets the dashboard.
+ */
+export const homePath = (perms: string[]): '/board' | '/orders' | '/dashboard' => {
+  if (hasPermission(perms, 'stations.manage')) return '/dashboard'
+  if (hasPermission(perms, 'orders.create')) return '/orders'
+  if (hasPermission(perms, 'stations.view') && hasPermission(perms, 'orders.update')) return '/board'
+  return '/dashboard'
 }
 
 /** Read permissions from the store (safe outside React). */

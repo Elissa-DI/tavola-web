@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Bell, Check } from 'lucide-react'
+import { useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -12,17 +13,20 @@ import { cn } from '@/lib/utils'
 import {
   useNotifications,
   useOpenNotification,
+  useSeen,
   useUnreadCount,
 } from '@/features/notifications'
 
 export function NotificationBell() {
   const { data, isLoading } = useNotifications()
   const unread = useUnreadCount()
-  const open = useOpenNotification()
-  const items = data ?? []
+  const openNotification = useOpenNotification()
+  const [open, setOpen] = useState(false)
+  const items = useMemo(() => data ?? [], [data])
+  const fresh = useSeen(items, open)
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="relative" aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}>
           <Bell className="h-5 w-5" />
@@ -36,9 +40,9 @@ export function NotificationBell() {
       <PopoverContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between border-b px-4 py-3">
           <span className="text-sm font-semibold">Notifications</span>
-          {unread > 0 && (
+          {fresh.size > 0 && (
             <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-              {unread} new
+              {fresh.size} new
             </span>
           )}
         </div>
@@ -56,20 +60,23 @@ export function NotificationBell() {
             </div>
           ) : (
             <ul className="divide-y">
-              {items.slice(0, 15).map((n) => (
+              {items.map((n) => (
                 <li key={n.id}>
                   <button
                     type="button"
-                    onClick={() => open(n)}
+                    onClick={() => {
+                      setOpen(false)
+                      void openNotification(n)
+                    }}
                     className={cn(
                       'flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50',
-                      !n.read_at && 'bg-primary/5',
+                      fresh.has(n.id) && 'bg-primary/5',
                     )}
                   >
                     <span
                       className={cn(
                         'mt-1.5 h-2 w-2 shrink-0 rounded-full',
-                        n.read_at ? 'bg-transparent' : 'bg-primary',
+                        fresh.has(n.id) ? 'bg-primary' : 'bg-transparent',
                       )}
                     />
                     <span className="min-w-0 flex-1">
@@ -86,7 +93,7 @@ export function NotificationBell() {
         </ScrollArea>
         <div className="border-t p-2">
           <Button asChild variant="ghost" size="sm" className="w-full">
-            <Link to="/notifications">View all</Link>
+            <Link to="/notifications" onClick={() => setOpen(false)}>View all</Link>
           </Button>
         </div>
       </PopoverContent>

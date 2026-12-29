@@ -12,8 +12,11 @@ import { useCallback } from 'react'
 import { syncTokens } from '@/config/axios.config'
 import { authService } from '@/features/auth/api/auth.service'
 import type {
+  AccountProfile,
   AuthResult,
+  ChangeEmailRequest,
   ChangePasswordRequest,
+  DeleteAccountRequest,
   ForgotPasswordRequest,
   LinkIdentityRequest,
   LoginRequest,
@@ -21,13 +24,14 @@ import type {
   OAuthProvider,
   OAuthSignInRequest,
   ResetPasswordRequest,
+  UpdateProfileRequest,
 } from '@/features/auth/interfaces'
 import {
   setPrincipal,
   setSession,
 } from '@/features/auth/store/slices/auth.slice'
 import { queryKeys } from '@/lib/query-keys'
-import { useAppDispatch } from '@/store/store.hooks'
+import { useAppDispatch, useCurrentVenue } from '@/store/store.hooks'
 
 /**
  * Turn a successful AuthResult (with real tokens) into a live session:
@@ -113,8 +117,52 @@ export function useUnlinkIdentity() {
   })
 }
 
+// ─── Own account ────────────────────────────────────────────────────────────
+export function useAccountProfile() {
+  return useQuery({
+    queryKey: queryKeys.accountProfile,
+    queryFn: () => authService.getProfile(),
+  })
+}
+
+export function useUpdateProfile() {
+  const queryClient = useQueryClient()
+  const dispatch = useAppDispatch()
+  const venue = useCurrentVenue()
+  return useMutation({
+    mutationFn: (body: UpdateProfileRequest) => authService.updateProfile(body),
+    onSuccess: (profile: AccountProfile) => {
+      queryClient.setQueryData(queryKeys.accountProfile, profile)
+      // The header shows the signed-in user's name from the store.
+      dispatch(setSession({ user: profile.user, venue }))
+    },
+  })
+}
+
+export function useRequestEmailChange() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: ChangeEmailRequest) => authService.requestEmailChange(body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.accountProfile }),
+  })
+}
+
+export function useCancelEmailChange() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => authService.cancelEmailChange(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.accountProfile }),
+  })
+}
+
+export function useSendPasswordSetup() {
+  return useMutation({ mutationFn: () => authService.sendPasswordSetup() })
+}
+
 export function useDeleteAccount() {
-  return useMutation({ mutationFn: () => authService.deleteAccount() })
+  return useMutation({
+    mutationFn: (body: DeleteAccountRequest) => authService.deleteAccount(body),
+  })
 }
 
 // ─── Password lifecycle ─────────────────────────────────────────────────────

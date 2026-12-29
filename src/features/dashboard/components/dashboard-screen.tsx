@@ -27,7 +27,7 @@ import { InvoiceStatusBadge } from '@/features/invoices/components/invoice-statu
 import { useInvoices } from '@/features/invoices/hooks/use-invoices'
 import { useUnreadCount } from '@/features/notifications'
 import { useCalls, useOrders } from '@/features/orders'
-import { orderCode } from '@/features/orders/lib/format'
+import { orderCode, placeOf } from '@/features/orders/lib/format'
 import { ORDER_STATUS_META, ORDER_TYPE_META } from '@/features/orders/lib/status'
 import { hasPermission } from '@/lib/access-control'
 import { cn } from '@/lib/utils'
@@ -180,7 +180,7 @@ export function DashboardScreen() {
             <StatCard
               key={kpi.label}
               label={kpi.label}
-              value="—"
+              value="n/a"
               icon={TriangleAlert}
               accent="rose"
               hint="Couldn’t load"
@@ -253,9 +253,11 @@ export function DashboardScreen() {
                   <type.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">
-                      {o.guest_name || orderCode(o.id)}
+                      {placeOf(o)}
                     </span>
-                    <span className="block text-xs text-muted-foreground">{type.label}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {type.label}, {orderCode(o.id)}
+                    </span>
                   </span>
                   <Badge className={cn('gap-1 hover:opacity-90', status.badge)}>
                     <status.icon className="h-3 w-3" /> {status.label}

@@ -10,6 +10,8 @@ export interface NotificationItem {
   id: string
   venue_id?: string
   user_id?: string
+  /** What happened, e.g. "ticket_new". Decides the alert sound. */
+  kind?: string
   title: string
   body: string
   read_at?: string | null

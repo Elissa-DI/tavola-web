@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, SearchX } from 'lucide-react'
 
 import { PageHeader } from '@/components/page-header'
@@ -17,9 +17,12 @@ import { StatusBadge } from '@/features/platform/components/shared/status-badge'
 import { usePlatformVenue } from '@/features/platform/hooks/use-platform-venues'
 import type { PlatformVenue } from '@/features/platform/interfaces'
 import { formatDate } from '@/features/platform/lib/format'
-import { VENUE_STATUS_META, VENUE_TYPE_META } from '@/features/platform/lib/meta'
+import { VENUE_STATUS_META } from '@/features/platform/lib/meta'
+import { useVenueTypeName } from '@/features/platform/lib/venue-types'
+import { VenueActions } from './venue-actions'
 import { VenueEntitlementsCard } from './venue-entitlements-card'
 import { VenueProvisioningCard } from './venue-provisioning-card'
+import { VenueRolesCard } from './venue-roles-card'
 import { VenueStatusActions } from './venue-status-actions'
 import { VenueSubscriptionCard } from './venue-subscription-card'
 
@@ -61,17 +64,28 @@ export function VenueDetail({ venueId }: { venueId: string }) {
 }
 
 function VenueContent({ venue }: { venue: PlatformVenue }) {
+  const navigate = useNavigate()
+  const typeName = useVenueTypeName()
   return (
     <>
       <PageHeader
         title={venue.name}
-        description={`${VENUE_TYPE_META[venue.type].label}, on Tavola since ${formatDate(venue.created_at)}`}
-        actions={<VenueStatusActions venue={venue} />}
+        description={`${typeName(venue.type)}, on Tavola since ${formatDate(venue.created_at)}`}
+        actions={
+          <>
+            <VenueStatusActions venue={venue} />
+            <VenueActions
+              venue={venue}
+              onDeleted={() => void navigate({ to: '/admin/venues/deleted' })}
+            />
+          </>
+        }
       />
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <VenueSubscriptionCard venue={venue} />
           <VenueEntitlementsCard venue={venue} />
+          <VenueRolesCard venueId={venue.id} />
         </div>
         <div className="space-y-6">
           <Card>

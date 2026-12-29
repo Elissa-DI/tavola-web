@@ -1,11 +1,19 @@
 import { useNavigate } from '@tanstack/react-router'
-import { AlertTriangle, CircleCheck, CircleX, CreditCard, Hourglass } from 'lucide-react'
+import {
+  AlertTriangle,
+  Boxes,
+  CalendarDays,
+  CircleCheck,
+  CircleX,
+  CreditCard,
+  Hourglass,
+  Puzzle,
+} from 'lucide-react'
 import { useMemo } from 'react'
 
-import { DataTable } from '@/components/data-table'
+import { DataTable, type SortOption, type TableFilter } from '@/components/data-table'
 import { PageHeader } from '@/components/page-header'
 import { StatGrid } from '@/components/stats'
-import { FilterSelect } from '@/features/platform/components/shared/filter-select'
 import {
   EmptyState,
   ErrorState,
@@ -14,34 +22,37 @@ import { usePackages } from '@/features/platform/hooks/use-platform-packages'
 import { useSubscriptions } from '@/features/platform/hooks/use-platform-subscriptions'
 import { usePlatformVenues } from '@/features/platform/hooks/use-platform-venues'
 import {
+  BILLING_CYCLES,
   SUBSCRIPTION_STATES,
   type SubscriptionState,
 } from '@/features/platform/interfaces'
-import { SUBSCRIPTION_STATE_META } from '@/features/platform/lib/meta'
+import { BILLING_CYCLE_LABEL, SUBSCRIPTION_STATE_META } from '@/features/platform/lib/meta'
 import {
   subscriptionColumns,
   type SubscriptionRow,
 } from '@/features/platform/table/subscription-columns'
 
-const STATE_OPTIONS = SUBSCRIPTION_STATES.map((value) => ({
-  value,
-  label: SUBSCRIPTION_STATE_META[value].label,
-}))
+const SORTS: SortOption<SubscriptionRow>[] = [
+  { id: 'venue', label: 'Venue', value: ({ venue }) => venue?.name },
+  { id: 'package', label: 'Package', value: ({ packageName }) => packageName },
+  { id: 'period', label: 'Period end', value: (r) => r.subscription.current_period_end },
+  { id: 'created', label: 'Start date', value: (r) => r.subscription.created_at },
+]
 
-interface SubscriptionsScreenProps {
-  state: SubscriptionState | undefined
-  onStateChange: (state: SubscriptionState | undefined) => void
-}
-
-export function SubscriptionsScreen({ state, onStateChange }: SubscriptionsScreenProps) {
+export function SubscriptionsScreen({ initialState }: { initialState?: SubscriptionState }) {
   const navigate = useNavigate()
   const subscriptionsQuery = useSubscriptions()
   const venuesQuery = usePlatformVenues()
   const packagesQuery = usePackages()
 
-  const subscriptions = subscriptionsQuery.data
   const venues = venuesQuery.data
   const packages = packagesQuery.data
+  // A deleted venue keeps its subscription for a restore, but it is not listed.
+  const subscriptions = useMemo(() => {
+    if (!venues) return subscriptionsQuery.data
+    const ids = new Set(venues.map((venue) => venue.id))
+    return subscriptionsQuery.data?.filter((s) => ids.has(s.venue_id))
+  }, [subscriptionsQuery.data, venues])
   // Names come from the other two lists; wait for them rather than flash ids.
   const loading =
     subscriptionsQuery.isLoading || venuesQuery.isLoading || packagesQuery.isLoading
@@ -49,14 +60,73 @@ export function SubscriptionsScreen({ state, onStateChange }: SubscriptionsScree
   const rows = useMemo<SubscriptionRow[]>(() => {
     const venueById = new Map(venues?.map((venue) => [venue.id, venue]))
     const packageNames = new Map(packages?.map((pkg) => [pkg.id, pkg.name]))
-    return (subscriptions ?? [])
-      .filter((subscription) => !state || subscription.state === state)
-      .map((subscription) => ({
+    return (subscriptions ?? []).map((subscription) => ({
         subscription,
         venue: venueById.get(subscription.venue_id),
         packageName: packageNames.get(subscription.package_id) ?? subscription.package_key,
       }))
-  }, [subscriptions, venues, packages, state])
+  }, [subscriptions, venues, packages])
+
+  const filters = useMemo<TableFilter<SubscriptionRow>[]>(
+    () => [
+      {
+        id: 'state',
+        label: 'State',
+        type: 'select',
+        icon: CircleCheck,
+        options: SUBSCRIPTION_STATES.map((value) => ({
+          value,
+          label: SUBSCRIPTION_STATE_META[value].label,
+        })),
+        value: (r) => r.subscription.state,
+      },
+      {
+        id: 'package',
+        label: 'Package',
+        type: 'select',
+        icon: Boxes,
+        options: (packages ?? []).map((p) => ({ value: p.id, label: p.name })),
+        value: (r) => r.subscription.package_id,
+      },
+      {
+        id: 'billing',
+        label: 'Billing',
+        type: 'select',
+        icon: CreditCard,
+        options: BILLING_CYCLES.map((value) => ({ value, label: BILLING_CYCLE_LABEL[value] })),
+        value: (r) => r.subscription.billing_cycle,
+      },
+      {
+        id: 'overrides',
+        label: 'Overrides',
+        type: 'select',
+        icon: Puzzle,
+        options: [
+          { value: 'granted', label: 'Extra features' },
+          { value: 'revoked', label: 'Removed features' },
+        ],
+        value: ({ subscription: s }) => [
+          ...(s.grants.length ? ['granted'] : []),
+          ...(s.revokes.length ? ['revoked'] : []),
+        ],
+      },
+      {
+        id: 'period',
+        label: 'Period ends',
+        type: 'date',
+        icon: CalendarDays,
+        value: (r) => r.subscription.current_period_end,
+      },
+      {
+        id: 'created',
+        label: 'Started',
+        type: 'date',
+        icon: CalendarDays,
+        value: (r) => r.subscription.created_at,
+      },
+    ],
+    [packages],
+  )
 
   const count = (wanted: SubscriptionState) =>
     subscriptions?.filter((s) => s.state === wanted).length ?? '—'
@@ -84,15 +154,9 @@ export function SubscriptionsScreen({ state, onStateChange }: SubscriptionsScree
         loading={loading}
         searchColumn="venue"
         searchPlaceholder="Search by venue…"
-        toolbar={
-          <FilterSelect
-            label="Filter by state"
-            allLabel="All states"
-            value={state}
-            options={STATE_OPTIONS}
-            onChange={onStateChange}
-          />
-        }
+        filters={filters}
+        sorts={SORTS}
+        initialFilters={initialState && { values: { state: [initialState] } }}
         onRowClick={({ venue }) => {
           if (!venue) return
           void navigate({ to: '/admin/venues/$venueId', params: { venueId: venue.id } })
@@ -103,12 +167,6 @@ export function SubscriptionsScreen({ state, onStateChange }: SubscriptionsScree
               title="Could not load subscriptions"
               error={subscriptionsQuery.error}
               onRetry={() => void subscriptionsQuery.refetch()}
-            />
-          ) : subscriptions?.length ? (
-            <EmptyState
-              icon={CreditCard}
-              title="No subscriptions match"
-              description="Try another search or state."
             />
           ) : (
             <EmptyState

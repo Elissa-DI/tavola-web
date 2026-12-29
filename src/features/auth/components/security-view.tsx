@@ -9,11 +9,10 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { DeactivateAccountCard } from '@/features/auth/components/deactivate-account-card'
 import { LinkedAccountsCard } from '@/features/auth/components/linked-accounts-card'
 import { MfaSection } from '@/features/auth/components/mfa-section'
 
-/** Security settings: password, MFA, connected accounts and deactivation. */
+/** Security settings: password, MFA and connected accounts. */
 export function SecurityView() {
   return (
     <div className="grid gap-6">
@@ -39,7 +38,6 @@ export function SecurityView() {
 
       <MfaSection />
       <LinkedAccountsCard />
-      <DeactivateAccountCard />
     </div>
   )
 }

@@ -1,22 +1,38 @@
 /**
- * Public guest DTOs, mirrored field-for-field (snake_case) from the Go backend:
- * internal/service/public_menu_service.go and internal/domain/menu.go. The live
- * menu nests the very same item structs the staff menu uses.
+ * Public guest DTOs, mirrored field-for-field (snake_case) from
+ * internal/service/public_menu_service.go and public_order_service.go.
  */
-import type { MenuCategory, MenuItem } from '@/features/menu/interfaces'
+import type { MenuItem } from '@/features/menu/interfaces'
+import type { CreateOrderPayload, ServeTiming } from '@/features/orders/interfaces'
 
-export type {
-  MenuItem as GuestMenuItem,
-  MenuModifierGroup as GuestModifierGroup,
-} from '@/features/menu/interfaces'
+export type { MenuModifierGroup as GuestModifierGroup } from '@/features/menu/interfaces'
 
-export interface GuestMenuCategory extends MenuCategory {
-  items: MenuItem[]
+/** A dish as guests see it: no staff-only fields. */
+export type GuestMenuItem = Pick<
+  MenuItem,
+  | 'id'
+  | 'name'
+  | 'description'
+  | 'price_cents'
+  | 'currency'
+  | 'dietary_tags'
+  | 'allergens'
+  | 'image_url'
+  | 'prep_minutes'
+  | 'available'
+  | 'variants'
+  | 'modifier_groups'
+>
+
+export interface GuestMenuCategory {
+  id: string
+  name: string
+  description: string
+  items: GuestMenuItem[]
 }
 
 /** GET /public/venues/:slug/menu */
 export interface GuestMenu {
-  venue_id: string
   venue_name: string
   categories: GuestMenuCategory[]
 }
@@ -43,8 +59,55 @@ export interface GuestTable {
 
 /** POST /public/venues/:slug/tables/:code/call-waiter */
 export interface CallWaiterResult {
-  call_id: string
   /** False when no waiter was on shift to receive the alert. */
   waiter_notified: boolean
   message: string
+}
+
+/** POST /public/venues/:slug/tables/:code/orders */
+export interface GuestOrderPayload {
+  guest_name: string
+  guest_phone?: string
+  notes?: string
+  drinks_timing: ServeTiming
+  client_key: string
+  lines: CreateOrderPayload['lines']
+}
+
+export type TrackedStatus =
+  | 'received'
+  | 'preparing'
+  | 'ready'
+  | 'on_the_way'
+  | 'served'
+  | 'cancelled'
+
+export interface TrackedPart {
+  name: string
+  status: TrackedStatus
+  items: {
+    name: string
+    variant_name?: string
+    quantity: number
+    modifiers: string[]
+    notes?: string
+    line_total_cents: number
+  }[]
+}
+
+/** GET /public/venues/:slug/orders/:token */
+export interface TrackedOrder {
+  token: string
+  code: string
+  status: string
+  venue_name: string
+  table_label: string
+  guest_name: string
+  notes: string
+  currency: string
+  subtotal_cents: number
+  drinks_timing: ServeTiming
+  placed_at: string
+  parts: TrackedPart[]
+  mobile_link: string
 }

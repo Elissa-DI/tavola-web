@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { Seo } from '@/components/seo'
-import { AuthCard } from '@/features/auth/components/auth-card'
+import { AuthLayout } from '@/features/auth/components/auth-layout'
 import { LoginForm } from '@/features/auth/components/login-form'
 
 export const Route = createFileRoute('/sign-in')({
@@ -12,12 +12,12 @@ function SignInPage() {
   return (
     <>
       <Seo title="Sign in" noindex />
-      <AuthCard
+      <AuthLayout
         title="Sign in to Tavola"
         description="Enter your venue and credentials to continue."
       >
         <LoginForm />
-      </AuthCard>
+      </AuthLayout>
     </>
   )
 }

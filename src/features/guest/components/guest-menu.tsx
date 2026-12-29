@@ -8,7 +8,6 @@ import { GUTTER, PAGE_WIDTH, scrollBehavior } from '../lib/layout'
 import { filterMenu, NO_FILTERS } from '../lib/menu'
 import { allergensOf, collectTags, dietsOf } from '@/lib/menu-tags'
 import { CategoryNav } from './category-nav'
-import { DishSheet } from './dish-sheet'
 import { MenuFilterBar } from './menu-filter-bar'
 import { MenuSection } from './menu-section'
 import { MenuEmpty, NoMatches } from './menu-states'
@@ -18,11 +17,16 @@ const SPY_OFFSET = 88
 
 const sectionId = (categoryId: string) => `menu-${categoryId}`
 
-export function GuestMenu({ menu }: { menu: GuestMenuData }) {
+interface GuestMenuProps {
+  menu: GuestMenuData
+  /** Present when the guest sits at a table that takes orders. */
+  ordering?: { quantityOf: (itemId: string) => number }
+  onOpenDish: (item: GuestMenuItem) => void
+}
+
+export function GuestMenu({ menu, ordering, onOpenDish }: GuestMenuProps) {
   const [filters, setFilters] = useState(NO_FILTERS)
   const applied = useDeferredValue(filters)
-  const [dish, setDish] = useState<GuestMenuItem | null>(null)
-  const [dishOpen, setDishOpen] = useState(false)
 
   const searchArea = useRef<HTMLDivElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
@@ -104,19 +108,17 @@ export function GuestMenu({ menu }: { menu: GuestMenuData }) {
               id={sectionId(category.id)}
               category={category}
               flagUnlisted={applied.avoid.length > 0}
-              onOpen={(item) => {
-                setDish(item)
-                setDishOpen(true)
-              }}
+              quantityOf={ordering?.quantityOf}
+              onOpen={onOpenDish}
             />
           ))}
           <p className="mx-auto mt-16 max-w-md text-balance text-center text-sm leading-relaxed text-muted-foreground">
-            Tap a dish for its options and allergens. To order, speak to your waiter.
+            {ordering
+              ? 'Tap a dish to see its allergens and add it to your order.'
+              : 'Tap a dish for its options and allergens. To order, speak to your waiter.'}
           </p>
         </div>
       )}
-
-      <DishSheet item={dish} open={dishOpen} onClose={() => setDishOpen(false)} />
     </>
   )
 }

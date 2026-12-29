@@ -74,6 +74,14 @@ export const menuService = {
     return unwrap(res.data)
   },
 
+  async setItemAvailable(id: string, available: boolean): Promise<MenuItem> {
+    const res = await authorizedAPI.patch<ApiEnvelope<MenuItem>>(
+      `/menu/items/${id}/availability`,
+      { available },
+    )
+    return unwrap(res.data)
+  },
+
   async deleteItem(id: string): Promise<void> {
     await authorizedAPI.delete(`/menu/items/${id}`)
   },

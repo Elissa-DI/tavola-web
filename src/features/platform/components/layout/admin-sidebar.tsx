@@ -1,11 +1,4 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import {
-  Boxes,
-  Building2,
-  CreditCard,
-  LayoutDashboard,
-  type LucideIcon,
-} from 'lucide-react'
 
 import {
   Sidebar,
@@ -23,30 +16,7 @@ import { normalizePath } from '@/lib/access-control'
 import { cn } from '@/lib/utils'
 import { ConsoleLogo } from './console-logo'
 import { CONSOLE_SIDEBAR_THEME } from './console-theme'
-
-interface NavItem {
-  title: string
-  to: '/admin' | '/admin/venues' | '/admin/subscriptions' | '/admin/packages'
-  icon: LucideIcon
-}
-
-const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
-  {
-    title: 'Platform',
-    items: [{ title: 'Overview', to: '/admin', icon: LayoutDashboard }],
-  },
-  {
-    title: 'Customers',
-    items: [
-      { title: 'Venues', to: '/admin/venues', icon: Building2 },
-      { title: 'Subscriptions', to: '/admin/subscriptions', icon: CreditCard },
-    ],
-  },
-  {
-    title: 'Catalog',
-    items: [{ title: 'Packages', to: '/admin/packages', icon: Boxes }],
-  },
-]
+import { NAV_GROUPS } from './nav'
 
 function isActive(path: string, to: string): boolean {
   // Every console path starts with /admin, so the overview matches exactly.

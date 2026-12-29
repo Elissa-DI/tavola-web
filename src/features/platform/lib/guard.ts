@@ -8,6 +8,8 @@ import { normalizePath } from '@/lib/access-control'
  */
 export function platformRedirect(pathname: string, session: PlatformState) {
   const path = normalizePath(pathname)
+  // A link from an invitation works whoever is signed in on this browser.
+  if (path === '/admin/set-password') return null
   // An expired access token is fine while a refresh token can replace it.
   const signedIn = !!session.accessToken || !!session.refreshToken
 

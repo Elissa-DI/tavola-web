@@ -47,6 +47,8 @@ export interface TablePayload {
   kind: TableKind
   zone: string
   seats: number
+  /** False takes the space off the floor: its QR code stops working. */
+  active: boolean
 }
 
 /** Request body for PUT /tables/:id/state. */

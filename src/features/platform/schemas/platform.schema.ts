@@ -5,7 +5,6 @@ import {
   BILLING_CYCLES,
   PROVISIONING_STATUSES,
   SUBSCRIPTION_STATES,
-  VENUE_TYPES,
 } from '@/features/platform/interfaces'
 
 const email = z
@@ -34,7 +33,7 @@ export const venueSchema = z.object({
     .trim()
     .min(2, 'Use at least 2 characters')
     .max(120, 'Use at most 120 characters'),
-  venue_type: z.enum(VENUE_TYPES),
+  venue_type: z.string().min(1, 'Choose a type'),
   owner_email: email,
   first_name: z.string().trim().max(80, 'Use at most 80 characters'),
   last_name: z.string().trim().max(80, 'Use at most 80 characters'),
@@ -43,7 +42,7 @@ export type VenueFormValues = z.infer<typeof venueSchema>
 
 export const venueDefaults: VenueFormValues = {
   venue_name: '',
-  venue_type: 'restaurant',
+  venue_type: '',
   owner_email: '',
   first_name: '',
   last_name: '',

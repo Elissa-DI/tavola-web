@@ -1,9 +1,12 @@
 import { useEffect } from 'react'
+import { Plus, Send } from 'lucide-react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { getApiErrorMessage } from '@/lib/api-error'
+import { usePermissions } from '@/store/store.hooks'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -27,7 +30,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 
-import { useCreateRole, useCreateStaff, useRoles } from '@/features/staff/hooks/use-staff'
+import { useCreateRole, useCreateStaff } from '@/features/staff/hooks/use-staff'
 import {
   createRoleSchema,
   inviteStaffSchema,
@@ -35,6 +38,8 @@ import {
   type InviteStaffValues,
 } from '@/features/staff/schemas/staff.schema'
 import { PERMISSION_GROUPS } from '@/features/staff/interfaces'
+import { NameFields } from '@/features/staff/components/name-fields'
+import { RolePicker } from '@/features/staff/components/role-picker'
 
 // ─── Invite staff ─────────────────────────────────────────────────────────
 export function InviteStaffDialog({
@@ -45,7 +50,6 @@ export function InviteStaffDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const create = useCreateStaff()
-  const { data: roles } = useRoles()
 
   const form = useForm<InviteStaffValues>({
     resolver: zodResolver(inviteStaffSchema),
@@ -67,7 +71,7 @@ export function InviteStaffDialog({
       },
       {
         onSuccess: () => {
-          toast.success('Invite sent — they will get a set-password email')
+          toast.success(`Invitation sent to ${values.email}`)
           onOpenChange(false)
         },
         onError: (err) => toast.error(getApiErrorMessage(err, 'Could not invite this user')),
@@ -81,7 +85,7 @@ export function InviteStaffDialog({
         <DialogHeader>
           <DialogTitle>Invite staff</DialogTitle>
           <DialogDescription>
-            We email them a secure link to set their own password — you never set one here.
+            We email them a secure link to choose their own password.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -93,75 +97,28 @@ export function InviteStaffDialog({
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input type="email" placeholder="name@venue.com" {...field} />
+                    <Input type="email" placeholder="e.g. amina@yourvenue.com" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="first_name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>First name</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="last_name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Last name</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <NameFields control={form.control} />
             <FormField
               control={form.control}
               name="role_ids"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Roles</FormLabel>
-                  <FormDescription>Assign one or more roles (optional).</FormDescription>
-                  <div className="space-y-2 rounded-md border border-border p-3">
-                    {(roles ?? []).length === 0 && (
-                      <p className="text-sm text-muted-foreground">No roles available.</p>
-                    )}
-                    {(roles ?? []).map((role) => {
-                      const checked = field.value.includes(role.id)
-                      return (
-                        <Label
-                          key={role.id}
-                          className="flex items-center gap-2 font-normal"
-                        >
-                          <Checkbox
-                            checked={checked}
-                            onCheckedChange={(v) => {
-                              if (v) field.onChange([...field.value, role.id])
-                              else field.onChange(field.value.filter((r) => r !== role.id))
-                            }}
-                          />
-                          {role.name}
-                        </Label>
-                      )
-                    })}
-                  </div>
+                  <FormDescription>
+                    Roles decide what this person can see and do. You can change them later.
+                  </FormDescription>
+                  <RolePicker value={field.value} onChange={field.onChange} />
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <DialogFooter>
+            <DialogFooter className="gap-2 sm:gap-0">
               <Button
                 type="button"
                 variant="outline"
@@ -171,7 +128,8 @@ export function InviteStaffDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={create.isPending}>
-                {create.isPending ? 'Inviting…' : 'Send invite'}
+                <Send className="h-4 w-4" />
+                {create.isPending ? 'Sending…' : 'Send invitation'}
               </Button>
             </DialogFooter>
           </form>
@@ -190,6 +148,7 @@ export function CreateRoleDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const create = useCreateRole()
+  const mine = usePermissions()
 
   const form = useForm<CreateRoleValues>({
     resolver: zodResolver(createRoleSchema),
@@ -249,7 +208,7 @@ export function CreateRoleDialog({
                 <FormItem>
                   <FormLabel>Description (optional)</FormLabel>
                   <FormControl>
-                    <Textarea rows={2} {...field} />
+                    <Textarea rows={2} placeholder="e.g. Runs the floor and settles bills" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -269,15 +228,21 @@ export function CreateRoleDialog({
                         </p>
                         {group.permissions.map((perm) => {
                           const checked = field.value.includes(perm.code)
+                          // Nobody can hand out what they don't hold themselves.
+                          const locked = !mine.includes(perm.code)
                           return (
                             <Label
                               key={perm.code}
-                              className="flex items-start gap-2 font-normal"
-                              title={perm.description}
+                              className={cn(
+                                'flex items-start gap-2 font-normal',
+                                locked && 'opacity-50',
+                              )}
+                              title={locked ? 'You do not have this permission yourself' : perm.code}
                             >
                               <Checkbox
                                 className="mt-0.5"
                                 checked={checked}
+                                disabled={locked}
                                 onCheckedChange={(v) => {
                                   if (v) field.onChange([...field.value, perm.code])
                                   else
@@ -286,7 +251,7 @@ export function CreateRoleDialog({
                                     )
                                 }}
                               />
-                              <span className="text-sm">{perm.code}</span>
+                              <span className="text-sm">{perm.description}</span>
                             </Label>
                           )
                         })}
@@ -297,7 +262,7 @@ export function CreateRoleDialog({
                 </FormItem>
               )}
             />
-            <DialogFooter>
+            <DialogFooter className="gap-2 sm:gap-0">
               <Button
                 type="button"
                 variant="outline"
@@ -307,6 +272,7 @@ export function CreateRoleDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={create.isPending}>
+                <Plus className="h-4 w-4" />
                 {create.isPending ? 'Creating…' : 'Create role'}
               </Button>
             </DialogFooter>

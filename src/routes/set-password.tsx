@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { Seo } from '@/components/seo'
-import { AuthCard } from '@/features/auth/components/auth-card'
+import { AuthLayout } from '@/features/auth/components/auth-layout'
 import { ResetPasswordForm } from '@/features/auth/components/reset-password-form'
 
 interface SetPasswordSearch {
@@ -20,12 +20,12 @@ function SetPasswordPage() {
   return (
     <>
       <Seo title="Set your password" noindex />
-      <AuthCard
+      <AuthLayout
         title="Welcome to Tavola"
         description="Set a password to activate your account and sign in."
       >
         <ResetPasswordForm token={token} mode="set" />
-      </AuthCard>
+      </AuthLayout>
     </>
   )
 }

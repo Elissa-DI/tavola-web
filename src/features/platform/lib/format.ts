@@ -23,6 +23,14 @@ export function formatDate(iso?: string | null): string {
     : date.toLocaleDateString(undefined, { dateStyle: 'medium' })
 }
 
+export function formatDateTime(iso?: string | null): string {
+  if (!iso) return '—'
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+}
+
 export function plural(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`
 }

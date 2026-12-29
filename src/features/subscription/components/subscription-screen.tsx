@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { CheckCircle2, Gauge, Lock, Package, Sparkles } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { CalendarClock, CheckCircle2, Gauge, Lock, Package, Sparkles, TriangleAlert, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { PageHeader } from '@/components/page-header'
@@ -21,12 +21,20 @@ import { getApiErrorMessage } from '@/lib/api-error'
 import { hasPermission } from '@/lib/access-control'
 import { usePermissions } from '@/store/store.hooks'
 
+import { CheckoutDialog } from '@/features/subscription/components/checkout-dialog'
+import { PaymentHistory } from '@/features/subscription/components/payment-history'
+import { PlanPicker } from '@/features/subscription/components/plan-picker'
+import { CYCLE_LABEL, longDate, quotaLabel } from '@/features/subscription/format'
 import {
+  useCancelScheduledChange,
+  usePlans,
   useSubscription,
   useToggleFeature,
 } from '@/features/subscription/hooks/use-subscription'
 import type {
   FeatureStatus,
+  PlanChoice,
+  Subscription,
   SubscriptionState,
 } from '@/features/subscription/interfaces'
 
@@ -47,6 +55,11 @@ export function SubscriptionScreen() {
 
   const { data, isLoading, isError, error, refetch } = useSubscription()
   const toggle = useToggleFeature()
+
+  const canPay = hasPermission(perms, 'subscription.manage')
+  const plans = usePlans()
+  const cancelChange = useCancelScheduledChange()
+  const [choice, setChoice] = useState<PlanChoice | null>(null)
 
   const stats = useMemo(() => {
     const features = data?.features ?? []
@@ -108,23 +121,47 @@ export function SubscriptionScreen() {
   }
 
   const { entitlements, features } = data
+  const sub = data.subscription
+  const pendingPlan = plans.data?.packages.find((p) => p.key === sub?.pending_package_key)
   const state = STATE_LABEL[entitlements.state] ?? STATE_LABEL.active
-  const quotaEntries = Object.entries(entitlements.quotas ?? {})
+  const quotaEntries = Object.entries(entitlements.quotas ?? {}).filter(
+    ([key]) => !key.startsWith('ai_') || entitlements.features.ai_assistant,
+  )
 
   const toggleable = features.filter((f) => f.owner_toggle)
   const platformOnly = features.filter((f) => !f.owner_toggle && f.kind === 'optional')
 
+  const keepPlan = async () => {
+    const ok = await confirm({
+      title: 'Keep your current plan?',
+      description: 'The scheduled change is cancelled and your plan renews as it is.',
+      confirmLabel: 'Keep my plan',
+      cancelLabel: 'Leave it scheduled',
+    })
+    if (!ok) return
+    cancelChange.mutate(undefined, {
+      onSuccess: () => toast.success('The scheduled change was cancelled'),
+      onError: (err) => toast.error(getApiErrorMessage(err, 'Could not cancel the change')),
+    })
+  }
+
   const onToggle = async (feature: FeatureStatus, enabled: boolean) => {
-    if (!enabled) {
-      const ok = await confirm({
-        title: `Turn off ${feature.name}?`,
-        description:
-          'Staff will lose access to this module until it is re-enabled. Existing data is kept.',
-        tone: 'destructive',
-        confirmLabel: 'Turn off',
-      })
-      if (!ok) return
-    }
+    const ok = await confirm(
+      enabled
+        ? {
+            title: `Turn on ${feature.name}?`,
+            description: `${feature.description}. You can turn it off again at any time.`,
+            confirmLabel: 'Turn on',
+          }
+        : {
+            title: `Turn off ${feature.name}?`,
+            description:
+              'Staff will lose access to this module until it is re-enabled. Existing data is kept.',
+            tone: 'destructive',
+            confirmLabel: 'Turn off',
+          },
+    )
+    if (!ok) return
     toggle.mutate(
       { feature: feature.key, enabled },
       {
@@ -151,21 +188,57 @@ export function SubscriptionScreen() {
                 {entitlements.package_name || 'No active plan'}
               </CardTitle>
               <CardDescription>
-                {entitlements.active
-                  ? 'Optional features are active on your plan.'
-                  : 'Optional features are currently inactive.'}
+                {describePeriod(sub, entitlements.active)}
               </CardDescription>
             </div>
             <Badge variant={state.variant}>{state.label}</Badge>
           </div>
         </CardHeader>
+        {sub?.state === 'past_due' && (
+          <CardContent>
+            <p
+              role="alert"
+              className="flex items-start gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
+            >
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              {sub.grace_until && new Date(sub.grace_until) > new Date()
+                ? `Payment is due. Optional features stay on until ${longDate(sub.grace_until)}.`
+                : 'Payment is due. Optional features are off until the plan is paid.'}
+            </p>
+          </CardContent>
+        )}
+        {sub?.pending_change_at && (
+          <CardContent>
+            <div className="flex flex-col gap-3 rounded-lg bg-accent p-3 text-sm text-accent-foreground sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-start gap-2">
+                <CalendarClock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                <span>
+                  Changing to {pendingPlan?.name ?? sub.pending_package_key}
+                  {sub.pending_billing_cycle ? `, ${sub.pending_billing_cycle},` : ''} on{' '}
+                  {longDate(sub.pending_change_at)}.
+                </span>
+              </p>
+              {canPay && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0"
+                  disabled={cancelChange.isPending}
+                  onClick={() => void keepPlan()}
+                >
+                  <X /> Cancel the change
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        )}
         {quotaEntries.length > 0 && (
           <CardContent>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               {quotaEntries.map(([key, limit]) => (
                 <div key={key} className="rounded-md border border-border p-3">
-                  <p className="text-xs uppercase text-muted-foreground">
-                    {key.replace(/_/g, ' ')}
+                  <p className="text-sm text-muted-foreground first-letter:uppercase">
+                    {quotaLabel(key)}
                   </p>
                   <p className="text-lg font-semibold">
                     {limit === 0 ? 'Unlimited' : limit}
@@ -176,6 +249,31 @@ export function SubscriptionScreen() {
           </CardContent>
         )}
       </Card>
+
+      {plans.isLoading ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} className="h-96 rounded-xl" />
+          ))}
+        </div>
+      ) : plans.data ? (
+        <PlanPicker
+          key={`${sub?.package_key}:${sub?.billing_cycle}`}
+          catalog={plans.data}
+          features={features}
+          canPay={canPay}
+          onChoose={setChoice}
+        />
+      ) : (
+        <div className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+          {getApiErrorMessage(plans.error, 'Could not load the plans')}
+          <Button variant="outline" size="sm" onClick={() => void plans.refetch()}>
+            Try again
+          </Button>
+        </div>
+      )}
+
+      {canPay && <PaymentHistory />}
 
       {/* Feature modules */}
       <Card>
@@ -232,6 +330,25 @@ export function SubscriptionScreen() {
           )}
         </CardContent>
       </Card>
+
+      <CheckoutDialog
+        choice={choice}
+        testMode={plans.data?.test_mode ?? false}
+        onClose={() => setChoice(null)}
+      />
     </div>
   )
+}
+
+function describePeriod(sub: Subscription | null | undefined, active: boolean): string {
+  if (!sub) return 'Choose a plan below to turn on optional features.'
+  const cycle = `${CYCLE_LABEL[sub.billing_cycle]} billing`
+  if (sub.state === 'trialing' && sub.trial_ends_at) {
+    return `Free trial until ${longDate(sub.trial_ends_at)}.`
+  }
+  if (!sub.current_period_end) {
+    return active ? `${cycle}, managed by the Tavola team.` : 'Optional features are off.'
+  }
+  const ended = new Date(sub.current_period_end) <= new Date()
+  return `${cycle}, ${ended ? 'ended' : 'paid until'} ${longDate(sub.current_period_end)}.`
 }

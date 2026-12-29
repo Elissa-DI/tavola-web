@@ -1,10 +1,21 @@
 import { z } from 'zod'
 
-export const inviteStaffSchema = z.object({
-  email: z.string().trim().email('Enter a valid email').max(200),
-  first_name: z.string().trim().max(80).optional().or(z.literal('')),
-  last_name: z.string().trim().max(80).optional().or(z.literal('')),
-  role_ids: z.array(z.string().uuid()).default([]),
+const personName = z.string().trim().max(80, 'At most 80 characters')
+
+export const editStaffSchema = z.object({
+  first_name: personName,
+  last_name: personName,
+  role_ids: z.array(z.string().uuid()),
+})
+export type EditStaffValues = z.infer<typeof editStaffSchema>
+
+export const inviteStaffSchema = editStaffSchema.extend({
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Enter their email')
+    .email('Enter a valid email')
+    .max(200, 'At most 200 characters'),
 })
 export type InviteStaffValues = z.infer<typeof inviteStaffSchema>
 

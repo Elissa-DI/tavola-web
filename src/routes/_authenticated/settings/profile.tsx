@@ -14,7 +14,7 @@ function ProfilePage() {
       <Seo title="Profile" noindex />
       <PageHeader
         title="Profile"
-        description="Your account details and venue."
+        description="Your name, sign-in address and account."
       />
       <ProfileView />
     </div>
