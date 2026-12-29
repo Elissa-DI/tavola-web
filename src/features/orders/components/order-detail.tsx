@@ -33,7 +33,7 @@ import { getApiErrorMessage } from '@/lib/api-error'
 import { hasPermission } from '@/lib/access-control'
 import { cn } from '@/lib/utils'
 import { usePermissions } from '@/store/store.hooks'
-import { useCancelOrder, useOrder } from '../hooks/use-orders'
+import { useBoard, useCancelOrder, useOrder } from '../hooks/use-orders'
 import { useTicketActions } from '../hooks/use-ticket-actions'
 import type { Order, Ticket, TicketStatus } from '../interfaces'
 import { formatCents, formatTime, orderCode, placeOf } from '../lib/format'
@@ -81,8 +81,12 @@ function TicketCard({ ticket, order, actions }: TicketCardProps) {
 
   const live = isUndelivered(ticket)
   const next = nextTicketStatus(ticket.status)
-  // Stations move their own tickets from the board; here managers can step in.
-  const action = next && !awaitsPayment(order) && (manages || (serves && next === 'served')) ? NEXT_ACTION[next] : undefined
+  // The same rule as on the board: a station moves its own tickets, managers all of them.
+  const prepares = hasPermission(perms, 'stations.view') && hasPermission(perms, 'orders.update')
+  const board = useBoard(prepares && !manages && live).data
+  const worksHere = !!board?.stations.some((s) => s.id === ticket.station_id)
+  const allowed = manages || (next === 'served' ? serves : worksHere)
+  const action = next && allowed && !awaitsPayment(order) ? NEXT_ACTION[next] : undefined
   const mixed = (order.tickets ?? []).length > 1
   const canTime = live && mixed && !ticket.assigned_waiter_id && (serves || manages) &&
     ticket.station_kind === 'bar'
@@ -115,12 +119,8 @@ function TicketCard({ ticket, order, actions }: TicketCardProps) {
         ))}
       </ul>
 
-      <div className="border-t pt-4">
-        <TicketProgress ticket={ticket} />
-      </div>
-
       {(action || canTime || (manages && !ticket.station_id && live)) && (
-        <div className="mt-auto space-y-2 border-t pt-4">
+        <div className="space-y-2">
           {manages && !ticket.station_id && live && (
             <Select
               value=""
@@ -167,7 +167,7 @@ function TicketCard({ ticket, order, actions }: TicketCardProps) {
           {action && next && (
             <Button
               className="h-11 w-full"
-              variant="outline"
+              variant={worksHere ? 'default' : 'outline'}
               disabled={actions.pending}
               onClick={() => void actions.advance(ticket, next)}
             >
@@ -176,6 +176,10 @@ function TicketCard({ ticket, order, actions }: TicketCardProps) {
           )}
         </div>
       )}
+
+      <div className="border-t pt-4">
+        <TicketProgress ticket={ticket} />
+      </div>
     </article>
   )
 }

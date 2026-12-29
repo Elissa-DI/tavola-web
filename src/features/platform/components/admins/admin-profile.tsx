@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link } from '@tanstack/react-router'
 import { KeyRound, LogOut, Save } from 'lucide-react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { useConfirm } from '@/components/confirm-dialog'
@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { AdminPasswordDialog } from '@/features/platform/components/auth/admin-password-dialog'
 import { SessionsList } from '@/features/platform/components/shared/sessions-list'
 import {
   useMySessions,
@@ -34,6 +35,7 @@ import {
 
 /** The signed-in admin's own account. */
 export function AdminProfile() {
+  const [changing, setChanging] = useState(false)
   return (
     <div className="space-y-6">
       <PageHeader title="Your profile" description="Your name, password and signed-in devices." />
@@ -48,11 +50,10 @@ export function AdminProfile() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Button asChild variant="outline">
-                <Link to="/admin/change-password">
-                  <KeyRound /> Change password
-                </Link>
+              <Button variant="outline" onClick={() => setChanging(true)}>
+                <KeyRound /> Change password
               </Button>
+              <AdminPasswordDialog open={changing} onOpenChange={setChanging} />
             </CardContent>
           </Card>
         </div>

@@ -1,7 +1,5 @@
-import { Link } from '@tanstack/react-router'
 import { KeyRound } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
@@ -9,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { ChangePasswordDialog } from '@/features/auth/components/change-password-dialog'
 import { LinkedAccountsCard } from '@/features/auth/components/linked-accounts-card'
 import { MfaSection } from '@/features/auth/components/mfa-section'
 
@@ -28,11 +27,7 @@ export function SecurityView() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button asChild variant="outline">
-            <Link to="/change-password">
-              <KeyRound className="h-4 w-4" /> Change password
-            </Link>
-          </Button>
+          <ChangePasswordDialog />
         </CardContent>
       </Card>
 

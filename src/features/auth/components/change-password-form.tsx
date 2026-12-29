@@ -29,9 +29,9 @@ import { useAppDispatch, useMustChangePassword } from '@/store/store.hooks'
 /**
  * Authenticated change-password form. Doubles as the forced change screen: when
  * the account is flagged must_change_password, success clears the flag and
- * sends the user into the app. In Security settings it simply resets on success.
+ * sends the user into the app. In Security settings it sits in a dialog, and `onDone` closes that.
  */
-export function ChangePasswordForm() {
+export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const mustChange = useMustChangePassword()
@@ -62,6 +62,7 @@ export function ChangePasswordForm() {
         await navigate({ to: '/dashboard' })
       } else {
         form.reset()
+        onDone?.()
       }
     } catch (err) {
       if (accountErrorCode(err) === 'wrong_password') {

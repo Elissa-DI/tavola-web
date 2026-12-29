@@ -70,8 +70,9 @@ export function useTickets(params: { status?: string; station_id?: string } = {}
   })
 }
 
-export function useBoard() {
+export function useBoard(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: queryKeys.orders.board,
     queryFn: orderService.board,
     refetchInterval: LIVE_FALLBACK_MS,

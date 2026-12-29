@@ -60,7 +60,7 @@ function stepsOf(order: Order): Step[] {
 }
 
 /** One sentence: what is going on, and what the person looking has to do. */
-function adviceFor(order: Order, canBill: boolean, rule?: PayTiming): { title: string; text: string } {
+function adviceFor(order: Order, canBill: boolean, prepares: boolean, rule?: PayTiming): { title: string; text: string } {
   const place = placeOf(order)
   const money = canBill ? '' : ' A cashier or manager does this.'
   const billed = order.bill?.status === 'open' || order.bill?.status === 'draft'
@@ -83,6 +83,12 @@ function adviceFor(order: Order, canBill: boolean, rule?: PayTiming): { title: s
       ? { title: 'Take the payment', text: `The bill is ready. Once it is paid, ${place} is finished.${money}` }
       : { title: 'Bring the bill', text: `Everything is on the table. When the guests ask, create the bill.${money}` }
   }
+  if (prepares && order.status !== 'ready') {
+    return {
+      title: 'For your station',
+      text: 'Press Start preparing when you begin, and Done when it can go out.',
+    }
+  }
   return {
     title: order.status === 'ready' ? 'On its way to the guest' : 'Being prepared',
     text: order.bill?.status === 'paid'
@@ -97,6 +103,12 @@ function adviceFor(order: Order, canBill: boolean, rule?: PayTiming): { title: s
 export function OrderNextSteps({ order }: { order: Order }) {
   const perms = usePermissions()
   const canBill = hasPermission(perms, 'invoices.manage')
+  // The kitchen and the bar: they have no part in the bill.
+  const prepares =
+    !canBill &&
+    !hasPermission(perms, 'orders.create') &&
+    hasPermission(perms, 'stations.view') &&
+    hasPermission(perms, 'orders.update')
   const canSeeBill = hasPermission(perms, 'invoices.view')
   const rule = useVenueSettings().data?.pay_timing
   // Where paying first is the rule, a manager makes the exception.
@@ -116,7 +128,7 @@ export function OrderNextSteps({ order }: { order: Order }) {
 
   const steps = stepsOf(order)
   const next = steps.findIndex((s) => !s.done)
-  const { title, text } = adviceFor(order, canBill, rule)
+  const { title, text } = adviceFor(order, canBill, prepares, rule)
   const waiting = awaitsPayment(order)
   const due = waiting || order.status === 'served'
 
